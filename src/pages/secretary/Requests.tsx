@@ -278,6 +278,18 @@ export default function Requests() {
               {/* Same-Day Schedule Check */}
               <ExecDay a={selected} conflicts={conflictsOf(selected)} />
 
+              {selected.notes.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h4 className="text-xs font-bold tracking-wider text-[#d9376e] uppercase">ข้อความ / การติดต่อเพิ่มเติม</h4>
+                  {selected.notes.map((n, i) => (
+                    <div key={i} className="rounded-lg border border-[#0d0d0d]/15 bg-[#fff2e8] p-3 text-xs text-[#2a2a2a]">
+                      <div className="font-semibold text-[#0d0d0d]">{n.by}</div>
+                      <div className="mt-0.5">{n.text}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Action Bar */}
               <div className="mt-5 flex flex-wrap gap-2 border-t border-[#0d0d0d]/15 pt-4">{renderActions(selected)}</div>
             </Card>

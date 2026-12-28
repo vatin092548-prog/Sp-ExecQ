@@ -316,7 +316,8 @@ function useStoreValue() {
       flash('แจ้งขอเลื่อนนัดถึงเลขานุการแล้ว')
     },
     addNote(a: Appointment, text: string) {
-      const newEmails = makeEmails(secretaries.map((s) => s.id), `ข้อความจากผู้บริหาร: ${a.title}`, text)
+      const senderLabel = me?.role === 'EXECUTIVE' ? 'ผู้บริหาร' : `ผู้จอง (${me?.name || ''})`
+      const newEmails = makeEmails(secretaries.map((s) => s.id), `ข้อความจาก${senderLabel}: ${a.title}`, text)
       updateAndSync(a.id, (x) => ({ ...x, notes: [...x.notes, { at: new Date().toISOString(), by: me?.name || '', text }] }), newEmails)
       flash('ส่งข้อความถึงเลขานุการแล้ว')
     },

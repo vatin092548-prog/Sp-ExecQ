@@ -5,10 +5,10 @@ import { useStore } from '../../store'
 import BookingForm from './BookingForm'
 
 export default function MyAppointments() {
-  const { me, appointments, userById, catById, cancel, acceptProposal, declineProposal } = useStore()
+  const { me, appointments, userById, catById, cancel, acceptProposal, declineProposal, addNote } = useStore()
   const [filter, setFilter] = useState<'ALL' | Status>('ALL')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [reasonFor, setReasonFor] = useState<{ a: Appointment; mode: 'cancel' | 'decline' } | null>(null)
+  const [reasonFor, setReasonFor] = useState<{ a: Appointment; mode: 'cancel' | 'decline' | 'message' } | null>(null)
   const [reason, setReason] = useState('')
   const [editing, setEditing] = useState<Appointment | null>(null)
 
@@ -43,6 +43,11 @@ export default function MyAppointments() {
           </Button>
         </>
       )}
+      {a.status === 'APPROVED' && (
+        <Button variant="secondary" icon="message" onClick={() => setReasonFor({ a, mode: 'message' })}>
+          ส่งข้อความถึงเลขานุการ
+        </Button>
+      )}
       {canCancel(a) && (
         <Button variant="danger" icon="ban" onClick={() => setReasonFor({ a, mode: 'cancel' })}>
           ยกเลิกคำขอ
@@ -50,7 +55,7 @@ export default function MyAppointments() {
       )}
       {cancelLocked(a) && (
         <span className="text-xs text-slate-500" title="ยกเลิกได้ถึงวันก่อนวันนัดเท่านั้น">
-          ยกเลิกในวันนัดไม่ได้ — กรุณาติดต่อเลขานุการ
+          ยกเลิกในวันนัดไม่ได้ — กดส่งข้อความถึงเลขานุการเพื่อขอยกเลิก
         </span>
       )}
     </>
@@ -248,6 +253,17 @@ export default function MyAppointments() {
                 </div>
               )}
 
+              {selected.notes.length > 0 && (
+                <div className="mt-3 space-y-1.5">
+                  <div className="text-xs font-bold text-[#0d0d0d]">ข้อความถึงเลขานุการ</div>
+                  {selected.notes.map((n, i) => (
+                    <div key={i} className="rounded-lg bg-[#eff0f3] px-3 py-2 text-xs text-[#2a2a2a]">
+                      <span className="font-semibold text-[#0d0d0d]">{n.by}:</span> {n.text}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <div className="mt-5 flex flex-wrap gap-2 border-t border-[#0d0d0d]/15 pt-4">{actionsFor(selected)}</div>
             </Card>
           ) : (
@@ -259,30 +275,45 @@ export default function MyAppointments() {
       <Modal
         open={!!reasonFor}
         onClose={() => setReasonFor(null)}
-        title={reasonFor?.mode === 'cancel' ? 'ยกเลิกคำขอจองคิว' : 'ไม่ยอมรับวันเวลาและสถานที่ใหม่'}
+        title={
+          reasonFor?.mode === 'cancel'
+            ? 'ยกเลิกคำขอจองคิว'
+            : reasonFor?.mode === 'message'
+              ? 'ส่งข้อความถึงเลขานุการ'
+              : 'ไม่ยอมรับวันเวลาและสถานที่ใหม่'
+        }
         footer={
           <>
             <Button variant="secondary" onClick={() => setReasonFor(null)}>
               ปิด
             </Button>
             <Button
-              variant="danger"
+              variant={reasonFor?.mode === 'message' ? 'primary' : 'danger'}
               disabled={!reason.trim()}
               onClick={() => {
                 if (!reasonFor) return
                 if (reasonFor.mode === 'cancel') cancel(reasonFor.a, reason)
+                else if (reasonFor.mode === 'message') addNote(reasonFor.a, reason)
                 else declineProposal(reasonFor.a, reason)
                 setReason('')
                 setReasonFor(null)
               }}
             >
-              ยืนยัน
+              {reasonFor?.mode === 'message' ? 'ส่งข้อความ' : 'ยืนยัน'}
             </Button>
           </>
         }
       >
-        <Field label="เหตุผล" required>
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ระบุเหตุผล..." />
+        <Field label={reasonFor?.mode === 'message' ? 'ข้อความถึงเลขานุการ' : 'เหตุผล'} required>
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={
+              reasonFor?.mode === 'message'
+                ? 'เช่น ขอยกเลิกนัดหมายเนื่องจากติดภารกิจด่วน / แจ้งรายละเอียดเพิ่มเติม...'
+                : 'ระบุเหตุผล...'
+            }
+          />
         </Field>
       </Modal>
 

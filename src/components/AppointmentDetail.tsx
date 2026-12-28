@@ -124,7 +124,7 @@ export default function AppointmentDetail({ appt, onClose, footer, children }: {
 
       {appt.notes.length > 0 && (
         <section className="mt-5">
-          <h4 className="mb-2 text-sm font-semibold text-[#0d0d0d]">ข้อความจากผู้บริหาร</h4>
+          <h4 className="mb-2 text-sm font-semibold text-[#0d0d0d]">ข้อความ / บันทึกการติดต่อ</h4>
           <ul className="space-y-2">
             {appt.notes.map((n, i) => (
               <li key={i} className="rounded-lg bg-[#eff0f3] p-3 text-sm text-[#2a2a2a] ring-1 ring-[#0d0d0d]/15">
