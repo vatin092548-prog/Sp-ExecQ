@@ -6,6 +6,7 @@ import loginThumb3 from '../assets/979240fe-0640-4983-82d2-113e5f39a399.png'
 import logoPsu from '../assets/psu1.webp'
 import logoSouth from '../assets/logo_south.png'
 import { Icon } from '../components/ui'
+import UserManualDrawer from '../components/UserManualDrawer'
 import { useStore } from '../store'
 
 const REMEMBER_KEY = 'sp-execq-username'
@@ -68,6 +69,7 @@ export default function Login() {
   const [err, setErr] = useState<string | null>(null)
   const [phase, setPhase] = useState<'idle' | 'loading' | 'success' | 'portal'>('idle')
   const [help, setHelp] = useState<'forgot' | 'new' | null>(null)
+  const [manualOpen, setManualOpen] = useState(false)
 
   // Cinematic 3-slide misty wipe state
   const [active, setActive] = useState(0)
@@ -284,6 +286,14 @@ export default function Login() {
           <span className="hidden rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-sm md:inline-flex">
             ระบบจองคิวผู้บริหาร
           </span>
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            className="inline-flex items-center gap-2 rounded-[9px] border border-white/45 bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20"
+          >
+            <Icon name="book" className="size-4" />
+            <span>คู่มือการใช้งาน</span>
+          </button>
           <button
             type="button"
             onClick={() => setHelp(help ? null : 'new')}
@@ -549,6 +559,7 @@ export default function Login() {
           }
         }
       `}</style>
+      <UserManualDrawer open={manualOpen} onClose={() => setManualOpen(false)} />
     </div>
   )
 }

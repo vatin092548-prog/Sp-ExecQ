@@ -3,6 +3,7 @@ import logoSouth from './assets/logo_south.png'
 import AppointmentDetail from './components/AppointmentDetail'
 import Inbox from './components/Inbox'
 import { Icon } from './components/ui'
+import UserManualDrawer from './components/UserManualDrawer'
 import { ROLE_LABEL, type Role } from './data'
 import Login from './pages/Login'
 import Structure from './pages/admin/Structure'
@@ -24,6 +25,7 @@ function Shell() {
   const [inbox, setInbox] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [bookDrawer, setBookDrawer] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
   const [notiApptId, setNotiApptId] = useState<string | null>(null)
   const [welcome, setWelcome] = useState<string | null>(null)
 
@@ -58,6 +60,7 @@ function Shell() {
     if (me) {
       setPage(navs[me.role][0].id)
       setBookDrawer(false)
+      setManualOpen(false)
       setProfileOpen(false)
       setInbox(false)
       setWelcome(`ยินดีต้อนรับเข้าสู่ระบบ, ${me.name}`)
@@ -117,6 +120,22 @@ function Shell() {
             <span className="text-[#0d0d0d]/20">|</span>
             <span className="font-semibold text-[#0d0d0d]">{todayLabel}</span>
           </div>
+
+          {/* User Manual Trigger */}
+          <button
+            type="button"
+            onClick={() => {
+              setManualOpen(true)
+              setInbox(false)
+              setProfileOpen(false)
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#fffffe] px-2.5 py-2 text-xs font-semibold text-[#0d0d0d] ring-1 ring-[#0d0d0d]/20 transition hover:bg-[#ff8e3c]/15 sm:px-3.5"
+            aria-label="คู่มือการใช้งาน"
+            title="คู่มือการใช้งานระบบ"
+          >
+            <Icon name="book" className="size-4 text-[#d9376e]" />
+            <span className="hidden sm:inline">คู่มือ</span>
+          </button>
 
           {/* Notification Bell */}
           <div className="relative">
@@ -192,9 +211,21 @@ function Shell() {
                     type="button"
                     onClick={() => {
                       setProfileOpen(false)
+                      setManualOpen(true)
+                    }}
+                    className="mt-1.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-[#0d0d0d] transition hover:bg-[#eff0f3]"
+                  >
+                    <Icon name="book" className="size-4 text-[#d9376e]" />
+                    <span>คู่มือการใช้งาน</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
                       logout()
                     }}
-                    className="mt-1.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#d9376e] transition hover:bg-[#d9376e]/10"
+                    className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#d9376e] transition hover:bg-[#d9376e]/10"
                   >
                     <Icon name="logout" className="size-4" />
                     <span>ออกจากระบบ</span>
@@ -305,6 +336,7 @@ function Shell() {
       )}
 
       <AppointmentDetail appt={appointments.find((a) => a.id === notiApptId) || null} onClose={() => setNotiApptId(null)} />
+      <UserManualDrawer open={manualOpen} onClose={() => setManualOpen(false)} initialRole={me.role} isLoggedIn />
     </div>
   )
 }
