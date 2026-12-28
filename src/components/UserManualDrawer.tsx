@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { LOCATION_LABEL, ROLE_LABEL, type LocationType, type Role, type Status } from '../data'
 import { Icon, StatusBadge } from './ui'
 
+type SectionTab = 'guide' | 'legend' | 'faq'
+
 interface GuideStep {
   title: string
+  where: string
   desc: string
   icon: string
   tip?: string
@@ -15,6 +18,7 @@ interface FaqItem {
 }
 
 interface RoleGuide {
+  tagline: string
   summary: string
   dockMenus: { label: string; icon: string; desc: string }[]
   steps: GuideStep[]
@@ -25,165 +29,181 @@ const ROLE_ORDER: Role[] = ['STAFF', 'SECRETARY', 'EXECUTIVE', 'ADMIN']
 
 const ROLE_GUIDES: Record<Role, RoleGuide> = {
   STAFF: {
-    summary: 'ตรวจสอบตารางเวลาว่างของผู้บริหาร ส่งคำขอเข้าพบ และติดตามสถานะการอนุมัติหรือขอเลื่อนนัดได้ในที่เดียว',
+    tagline: 'ดูตารางว่าง · ส่งคำขอ · ติดตามผล',
+    summary: 'ตรวจสอบเวลาว่างของผู้บริหาร ส่งคำขอเข้าพบ และติดตามสถานะอนุมัติได้ครบในหน้าเดียว',
     dockMenus: [
-      { label: 'ปฏิทินผู้บริหาร', icon: 'calendar', desc: 'ดูช่วงเวลาว่างและตารางนัดหมายผู้บริหารแบบรายวัน สัปดาห์ และเดือน' },
-      { label: 'คำขอของฉัน', icon: 'list', desc: 'ติดตามสถานะคำขอทั้งหมด ตอบรับเวลาใหม่ หรือยกเลิกคำขอ' },
-      { label: 'จองคิว', icon: 'plus', desc: 'ปุ่มด่วนสำหรับเปิดฟอร์มส่งคำขอเข้าพบผู้บริหารได้จากทุกหน้า' },
+      { label: 'ปฏิทินผู้บริหาร', icon: 'calendar', desc: 'ดูช่วงเวลาว่างแบบวัน / สัปดาห์ / เดือน' },
+      { label: 'คำขอของฉัน', icon: 'list', desc: 'เช็กสถานะ ตอบรับเวลาใหม่ หรือยกเลิก' },
+      { label: 'ปุ่ม + จองคิว', icon: 'plus', desc: 'เปิดฟอร์มขอเข้าพบได้จากทุกหน้า' },
     ],
     steps: [
       {
-        title: 'ตรวจสอบเวลาว่างบนปฏิทิน',
-        desc: 'เปิดเมนู "ปฏิทินผู้บริหาร" เพื่อดูช่วงเวลาที่ว่างอยู่ หากเป็นช่วงที่ผู้บริหารติดภารกิจส่วนตัว ระบบจะแสดงเป็น "ไม่ว่าง" เพื่อรักษาความเป็นส่วนตัว',
+        title: 'ดูช่วงเวลาว่างบนปฏิทิน',
+        where: 'เมนู: ปฏิทินผู้บริหาร',
+        desc: 'เช็กวันและเวลาที่ผู้บริหารว่างก่อนส่งคำขอ ช่วงที่มีภารกิจส่วนตัวจะแสดงเป็น "ไม่ว่าง" เพื่อความเป็นส่วนตัว',
         icon: 'calendar',
-        tip: 'คลิกที่ช่องเวลาว่างบนปฏิทินเพื่อดูรายละเอียดช่วงเวลาได้ทันที',
+        tip: 'คลิกที่ช่องเวลาบนปฏิทินเพื่อดูช่วงเวลาได้ทันที',
       },
       {
         title: 'กรอกฟอร์มส่งคำขอจองคิว',
-        desc: 'กดปุ่ม "+ จองคิว" ที่แถบเมนูล่าง เลือกวันที่ ช่วงเวลา สถานที่เข้าพบ หัวข้อ รายละเอียด และระดับความเร่งด่วน (ปกติ / ด่วน) พร้อมแนบไฟล์ประกอบถ้ามี',
+        where: 'ปุ่ม: + จองคิว (แถบล่าง)',
+        desc: 'ระบุวันที่ เวลา สถานที่ หัวข้อ ความเร่งด่วน (ปกติ / ด่วน) และแนบเอกสารประกอบหากมี',
         icon: 'plus',
-        tip: 'หากมีบุคคลภายนอกร่วมเข้าพบ สามารถกรอกชื่อ-นามสกุลและหน่วยงานในช่องผู้เข้าร่วมภายนอกได้',
+        tip: 'หากมีบุคคลภายนอกร่วมเข้าพบ สามารถกรอกชื่อ-หน่วยงานเพิ่มเติมได้',
       },
       {
         title: 'ติดตามผลและตอบรับนัดหมาย',
-        desc: 'ตรวจสอบสถานะได้ที่เมนู "คำขอของฉัน" หรือดูจากไอคอนกระดิ่งมุมขวาบน หากเลขานุการเสนอเวลาใหม่ (ขอเลื่อนนัด) ท่านสามารถกดยืนยันเวลาใหม่หรือขอปรับแก้ได้',
+        where: 'เมนู: คำขอของฉัน / กระดิ่งแจ้งเตือน',
+        desc: 'ดูสถานะคำขอทั้งหมด หากเลขานุการเสนอเวลาใหม่ (ขอเลื่อนนัด) สามารถกดยืนยันเวลาใหม่ได้ทันที',
         icon: 'bell',
       },
     ],
     faqs: [
       {
-        q: 'ทำไมบางช่วงเวลาในปฏิทินถึงแสดงว่า "ไม่ว่าง" โดยไม่เห็นหัวข้อ?',
-        a: 'รายการที่เป็นภารกิจลับหรือเวลาส่วนตัวของผู้บริหาร ระบบจะซ่อนชื่อเรื่องและรายละเอียดไว้ โดยแสดงเฉพาะสถานะไม่ว่างเพื่อให้เจ้าหน้าที่เลือกเวลาอื่นแทน',
+        q: 'ทำไมบางช่วงเวลาในปฏิทินถึงขึ้นว่า "ไม่ว่าง" โดยไม่เห็นชื่อเรื่อง?',
+        a: 'รายการที่เป็นภารกิจลับหรือเวลาส่วนตัวของผู้บริหาร ระบบจะซ่อนรายละเอียดไว้ โดยแสดงเฉพาะสถานะไม่ว่างเพื่อให้เลือกเวลาอื่นแทน',
       },
       {
-        q: 'หากต้องการยกเลิกหรือแก้ไขคำขอที่ส่งไปแล้ว ทำอย่างไร?',
-        a: 'ไปที่เมนู "คำขอของฉัน" เลือกรายการที่ต้องการ แล้วกดปุ่มยกเลิกคำขอ พร้อมระบุเหตุผล ระบบจะแจ้งเตือนไปยังเลขานุการทันที',
+        q: 'ถ้าต้องการยกเลิกคำขอที่ส่งไปแล้ว ทำอย่างไร?',
+        a: 'ไปที่เมนู "คำขอของฉัน" เลือกรายการที่ต้องการ แล้วกดปุ่มยกเลิกพร้อมระบุเหตุผล ระบบจะแจ้งเตือนเลขานุการทันที',
       },
       {
-        q: 'ถ้าเลขานุการกด "ขอเลื่อนนัด" ต้องทำอย่างไรต่อ?',
-        a: 'คำขอจะมีป้ายสีฟ้า "ขอเลื่อนนัด" พร้อมแจ้งเตือนที่รูปกระดิ่ง ท่านสามารถเปิดดูวัน-เวลาที่เสนอใหม่ แล้วกดยืนยันเพื่ออนุมัติ หรือส่งข้อความโต้ตอบได้',
+        q: 'เมื่อเลขานุการกด "ขอเลื่อนนัด" ต้องทำอย่างไรต่อ?',
+        a: 'รายการจะมีป้ายสีฟ้า "ขอเลื่อนนัด" พร้อมแจ้งเตือนที่รูปกระดิ่ง เปิดดูวัน-เวลาที่เสนอใหม่แล้วกดยืนยันหรือโต้ตอบได้เลย',
       },
     ],
   },
   SECRETARY: {
-    summary: 'ศูนย์กลางบริหารจัดการคิวผู้บริหาร ตรวจสอบและอนุมัติคำขอ จัดการปฏิทินประจำสัปดาห์ และดูรายงานสรุปผล',
+    tagline: 'กลั่นกรองคำขอ · จัดตาราง · ดูรายงาน',
+    summary: 'ศูนย์กลางบริหารคิวผู้บริหาร อนุมัติคำขอ จัดการปฏิทินประจำสัปดาห์ และสรุปสถิติ',
     dockMenus: [
-      { label: 'คำขอจองคิว', icon: 'inbox', desc: 'จัดการคำขอที่รออนุมัติ และคำขอที่ผู้บริหารแจ้งขอเลื่อนเวลา' },
-      { label: 'ปฏิทินผู้บริหาร', icon: 'calendar', desc: 'ลงนัดหมาย ภารกิจ หรือบล็อกเวลาส่วนตัวในตารางผู้บริหาร' },
-      { label: 'รายงาน', icon: 'chart', desc: 'สรุปสถิติการนัดหมายแยกตามสถานะและหน่วยงาน' },
+      { label: 'คำขอจองคิว', icon: 'inbox', desc: 'อนุมัติ ปฏิเสธ หรือเสนอเวลาใหม่' },
+      { label: 'ปฏิทินผู้บริหาร', icon: 'calendar', desc: 'ลงภารกิจ บล็อกเวลา และตารางประจำ' },
+      { label: 'รายงาน', icon: 'chart', desc: 'ดูสถิติแยกตามสถานะและหน่วยงาน' },
     ],
     steps: [
       {
-        title: 'กลั่นกรองคำขอจองคิว',
-        desc: 'เปิดเมนู "คำขอจองคิว" เพื่อดูรายการใหม่ (มีตัวเลขแจ้งเตือนสีชมพู) ตรวจสอบความเร่งด่วน เอกสารแนบ และความพร้อมของช่วงเวลา',
+        title: 'ตรวจสอบคำขอจองคิวใหม่',
+        where: 'เมนู: คำขอจองคิว',
+        desc: 'รายการที่รอพิจารณาจะมีตัวเลขแจ้งเตือนสีชมพู ตรวจสอบความเร่งด่วน เอกสารแนบ และเวลาที่ขอเข้ามา',
         icon: 'inbox',
-        tip: 'สามารถคลิกดูรายละเอียดทั้งหมดและประวัติการดำเนินการของแต่ละคำขอได้',
+        tip: 'กดเปิดดูประวัติการดำเนินการย้อนหลังของแต่ละคำขอได้',
       },
       {
-        title: 'อนุมัติ เสนอเวลาใหม่ หรือปฏิเสธ',
-        desc: 'เลือก "อนุมัติ" เมื่อเวลาเหมาะสม, เลือก "ขอเลื่อนนัด" เพื่อเสนอวัน-เวลา-สถานที่ใหม่ให้ผู้ขอพิจารณา หรือ "ปฏิเสธ" พร้อมระบุเหตุผล',
+        title: 'อนุมัติ / ขอเลื่อนนัด / ปฏิเสธ',
+        where: 'หน้าต่างรายละเอียดคำขอ',
+        desc: 'เลือก "อนุมัติ" เมื่อเวลาเหมาะสม, "ขอเลื่อนนัด" เพื่อเสนอเวลาใหม่ หรือ "ปฏิเสธ" พร้อมระบุเหตุผล',
         icon: 'check',
       },
       {
-        title: 'ลงตารางภารกิจและดูรายงาน',
-        desc: 'ในหน้า "ปฏิทินผู้บริหาร" สามารถเพิ่มภารกิจ (Mission) หรือบล็อกเวลา (Block) รวมถึงตั้งตารางประจำสัปดาห์ได้ และดูภาพรวมสถิติได้ที่เมนู "รายงาน"',
+        title: 'ลงภารกิจผู้บริหารและดูรายงาน',
+        where: 'เมนู: ปฏิทินผู้บริหาร & รายงาน',
+        desc: 'เพิ่มภารกิจ (Mission) หรือบล็อกเวลาส่วนตัว (Block) รวมถึงตั้งตารางประจำสัปดาห์ และติดตามสถิติในหน้ารายงาน',
         icon: 'chart',
       },
     ],
     faqs: [
       {
-        q: 'เมื่อผู้บริหารกดขอเลื่อนนัดจากหน้าตาราง เลขานุการต้องทำอย่างไร?',
-        a: 'รายการนั้นจะเด้งขึ้นมาในเมนู "คำขอจองคิว" พร้อมป้ายแจ้งเตือน เพื่อให้เลขานุการช่วยประสานงานเสนอเวลาใหม่ให้ผู้ขอจองคิวต่อไป',
+        q: 'เมื่อผู้บริหารกดขอเลื่อนนัด เลขานุการต้องทำอย่างไร?',
+        a: 'รายการจะเด้งขึ้นมาที่เมนู "คำขอจองคิว" พร้อมป้ายแจ้งเตือน เพื่อให้เลขานุการช่วยเสนอเวลาใหม่ให้ผู้ขอจองคิวต่อไป',
       },
       {
-        q: 'ความแตกต่างระหว่าง "ภารกิจ (Mission)" กับ "บล็อกเวลา (Block)" คืออะไร?',
-        a: 'ภารกิจใช้สำหรับงานประชุมหรืองานนอกสถานที่ของผู้บริหาร ส่วนบล็อกเวลาใช้สำหรับกันเวลาส่วนตัวหรือเวลาเตรียมงาน โดยสามารถตั้งค่าเป็นความลับได้ทั้งคู่',
+        q: 'ต่างกันอย่างไรระหว่าง "ภารกิจ (Mission)" กับ "บล็อกเวลา (Block)"?',
+        a: 'ภารกิจใช้สำหรับงานประชุมหรืองานนอกสถานที่ ส่วนบล็อกเวลาใช้กันเวลาส่วนตัวหรือเวลาเตรียมงาน และตั้งเป็นความลับได้ทั้งคู่',
       },
     ],
   },
   EXECUTIVE: {
-    summary: 'ดูตารางนัดหมายและภารกิจทั้งหมดแบบครบถ้วน พร้อมระบบขอเลื่อนนัดและบันทึกข้อความส่วนตัวในคลิกเดียว',
+    tagline: 'ดูตารางส่วนตัว · อ่านเอกสาร · แจ้งเลื่อนง่าย',
+    summary: 'ดูคิวเข้าพบและภารกิจทั้งหมดแบบครบถ้วน พร้อมปุ่มขอเลื่อนนัดและบันทึกข้อความในคลิกเดียว',
     dockMenus: [
-      { label: 'ตารางของฉัน', icon: 'calendar', desc: 'หน้าหลักสำหรับดูคิวเข้าพบและภารกิจประจำวันของผู้บริหาร' },
+      { label: 'ตารางของฉัน', icon: 'calendar', desc: 'หน้าหลักแสดงคิวเข้าพบและภารกิจทั้งหมด' },
     ],
     steps: [
       {
-        title: 'ตรวจสอบตารางประจำวัน / สัปดาห์',
-        desc: 'เข้าสู่ระบบแล้วจะพบหน้า "ตารางของฉัน" ทันที แสดงรายการนัดหมายที่อนุมัติแล้ว ภารกิจ และตารางประจำสัปดาห์อย่างเป็นระเบียบ',
+        title: 'ดูตารางประจำวันและสัปดาห์',
+        where: 'เมนู: ตารางของฉัน',
+        desc: 'เมื่อเข้าสู่ระบบจะเห็นตารางนัดหมายที่อนุมัติแล้ว ภารกิจ และตารางประจำสัปดาห์เรียงตามเวลาอย่างชัดเจน',
         icon: 'calendar',
       },
       {
-        title: 'เปิดดูรายละเอียดและไฟล์แนบ',
-        desc: 'คลิกที่รายการนัดหมายใดก็ได้เพื่ออ่านรายละเอียดหัวข้อ ผู้ขอเข้าพบ หน่วยงาน สถานที่ และดาวน์โหลดเอกสารประกอบการประชุม',
+        title: 'เปิดดูรายละเอียดและเอกสารแนบ',
+        where: 'คลิกที่รายการนัดหมาย',
+        desc: 'อ่านหัวข้อ ผู้ขอเข้าพบ หน่วยงาน สถานที่ และดาวน์โหลดไฟล์ประกอบการประชุมได้จากหน้าต่างเดียว',
         icon: 'file',
       },
       {
         title: 'ขอเลื่อนนัดหรือเพิ่มบันทึกข้อความ',
-        desc: 'หากติดภารกิจด่วน สามารถกด "ขอเลื่อนนัด" พร้อมระบุเหตุผลสั้นๆ เพื่อส่งเรื่องให้เลขานุการช่วยจัดตารางใหม่ให้โดยอัตโนมัติ',
+        where: 'ปุ่มในหน้ารายละเอียด',
+        desc: 'หากติดภารกิจด่วน กด "ขอเลื่อนนัด" พร้อมเหตุผลสั้นๆ เพื่อส่งให้เลขานุการช่วยจัดเวลาใหม่ให้ทันที',
         icon: 'message',
-        tip: 'สามารถพิมพ์บันทึกข้อความ (Note) เพิ่มเติมในรายการนัดหมายเพื่อสื่อสารกับเลขานุการและผู้ขอได้',
+        tip: 'สามารถพิมพ์บันทึกข้อความ (Note) เพื่อสื่อสารกับเลขานุการและผู้ขอได้',
       },
     ],
     faqs: [
       {
-        q: 'หากไม่สะดวกในเวลาที่อนุมัติไปแล้ว ต้องแจ้งใคร?',
-        a: 'กดที่รายการนัดหมายนั้นแล้วเลือก "ขอเลื่อนนัด" ระบบจะส่งเรื่องไปยังเลขานุการทันทีโดยไม่ต้องโทรหรือส่งข้อความแยก',
+        q: 'หากไม่สะดวกเข้าพบตามเวลาที่อนุมัติไปแล้ว ต้องแจ้งใคร?',
+        a: 'เปิดรายการนัดหมายนั้นแล้วกด "ขอเลื่อนนัด" ระบบจะส่งเรื่องตรงไปยังเลขานุการทันทีโดยไม่ต้องติดต่อแยก',
       },
       {
-        q: 'รายการที่ตั้งค่าเป็นความลับ ผู้ใช้งานอื่นจะเห็นหรือไม่?',
+        q: 'รายการที่ตั้งเป็นความลับ คนอื่นจะเห็นข้อมูลไหม?',
         a: 'พนักงานทั่วไปจะเห็นเพียงว่า "ไม่ว่าง" เท่านั้น มีเพียงผู้บริหารและเลขานุการที่เห็นรายละเอียดเต็ม',
       },
     ],
   },
   ADMIN: {
-    summary: 'บริหารจัดการบัญชีผู้ใช้งาน สิทธิ์การเข้าถึง และโครงสร้างพื้นฐานของระบบ (หน่วยงาน หมวดหมู่ และเวลาทำการ)',
+    tagline: 'จัดการผู้ใช้ · ตั้งค่าหน่วยงาน · เวลาทำการ',
+    summary: 'ดูแลบัญชีผู้ใช้งาน กำหนดสิทธิ์การเข้าถึง และตั้งค่าโครงสร้างพื้นฐานของระบบ',
     dockMenus: [
-      { label: 'บัญชีผู้ใช้งาน', icon: 'users', desc: 'เพิ่ม แก้ไข ระงับบัญชีผู้ใช้ และกำหนดบทบาท (Role)' },
-      { label: 'โครงสร้างระบบ', icon: 'settings', desc: 'จัดการรายชื่อหน่วยงาน สีประจำหน่วยงาน หมวดหมู่ และเวลาทำการ' },
+      { label: 'บัญชีผู้ใช้งาน', icon: 'users', desc: 'สร้าง แก้ไข ระงับบัญชี และกำหนดบทบาท' },
+      { label: 'โครงสร้างระบบ', icon: 'settings', desc: 'ตั้งค่าหน่วยงาน สี หมวดหมู่ และเวลาทำการ' },
     ],
     steps: [
       {
-        title: 'จัดการบัญชีผู้ใช้งาน',
-        desc: 'ที่เมนู "บัญชีผู้ใช้งาน" สามารถสร้างบัญชีใหม่ กำหนด Username/รหัสผ่านเริ่มต้น เลือกบทบาท (พนักงาน, เลขานุการ, ผู้บริหาร, ผู้ดูแลระบบ) และสังกัดหน่วยงาน',
+        title: 'สร้างและจัดการบัญชีผู้ใช้งาน',
+        where: 'เมนู: บัญชีผู้ใช้งาน',
+        desc: 'เพิ่มบัญชีใหม่ กำหนด Username/รหัสผ่านเริ่มต้น เลือกบทบาท (พนักงาน, เลขานุการ, ผู้บริหาร, ผู้ดูแลระบบ) และสังกัดหน่วยงาน',
         icon: 'users',
       },
       {
         title: 'ระงับหรือเปิดใช้งานบัญชี',
-        desc: 'กรณีบุคลากรย้ายหน่วยงานหรือลาออก สามารถสลับสถานะบัญชีเป็นระงับการใช้งานได้โดยไม่กระทบประวัติการนัดหมายเดิม',
+        where: 'ตารางรายชื่อผู้ใช้',
+        desc: 'กรณีบุคลากรย้ายหรือลาออก สามารถปิดการใช้งานบัญชีได้โดยไม่กระทบประวัติการนัดหมายเดิม',
         icon: 'shield',
       },
       {
-        title: 'ตั้งค่าโครงสร้างระบบ',
-        desc: 'ที่เมนู "โครงสร้างระบบ" สามารถเพิ่ม/แก้ไขหน่วยงานและสีประจำหน่วยงาน หมวดหมู่เรื่องที่ขอเข้าพบ รวมถึงกำหนดเวลาทำการเริ่มต้น-สิ้นสุดขององค์กร',
+        title: 'ตั้งค่าหน่วยงาน หมวดหมู่ และเวลาทำการ',
+        where: 'เมนู: โครงสร้างระบบ',
+        desc: 'เพิ่ม/แก้ไขหน่วยงานพร้อมสีประจำหน่วยงาน หมวดหมู่หัวข้อเข้าพบ และกำหนดเวลาเปิด-ปิดทำการของระบบ',
         icon: 'settings',
       },
     ],
     faqs: [
       {
-        q: 'เมื่อผู้ใช้งานลืมรหัสผ่าน ต้องดำเนินการอย่างไร?',
-        a: 'ผู้ดูแลระบบสามารถเข้าไปแก้ไขรหัสผ่านใหม่ให้ผู้ใช้งานได้ที่เมนู "บัญชีผู้ใช้งาน" แล้วแจ้งรหัสผ่านชั่วคราวกลับไปทางอีเมล',
+        q: 'ถ้าผู้ใช้งานลืมรหัสผ่าน ต้องช่วยอย่างไร?',
+        a: 'เข้าไปที่เมนู "บัญชีผู้ใช้งาน" เพื่อตั้งรหัสผ่านชั่วคราวใหม่ให้ผู้ใช้ แล้วแจ้งกลับทางอีเมล',
       },
       {
-        q: 'การเปลี่ยนสีประจำหน่วยงานมีผลกับส่วนไหนบ้าง?',
-        a: 'สีประจำหน่วยงานจะถูกนำไปแสดงเป็นจุดสีในโปรไฟล์ ปฏิทิน และรายการคำขอจองคิว เพื่อให้แยกแยะหน่วยงานได้ชัดเจน',
+        q: 'สีประจำหน่วยงานที่ตั้งค่าไว้ จะไปแสดงที่ไหนบ้าง?',
+        a: 'จะแสดงเป็นจุดสีในโปรไฟล์ ปฏิทิน และรายการคำขอจองคิว เพื่อให้แยกแยะหน่วยงานได้ง่ายขึ้น',
       },
     ],
   },
 }
 
-const STATUS_DESCRIPTIONS: { status: Status; desc: string }[] = [
-  { status: 'PENDING', desc: 'ส่งคำขอแล้ว อยู่ระหว่างรอเลขานุการตรวจสอบและพิจารณา' },
-  { status: 'APPROVED', desc: 'ได้รับการยืนยันนัดหมายเรียบร้อยแล้ว ตามวัน-เวลาที่ระบุ' },
-  { status: 'RESCHEDULE', desc: 'มีการเสนอวัน-เวลาใหม่ กรุณาเปิดดูรายละเอียดเพื่อตอบรับ' },
-  { status: 'REJECTED', desc: 'คำขอไม่ได้รับการอนุมัติ (ดูเหตุผลเพิ่มเติมได้ในรายละเอียด)' },
-  { status: 'CANCELLED', desc: 'รายการถูกยกเลิกโดยผู้ขอหรือผู้ดูแลตาราง' },
+const STATUS_ITEMS: { status: Status; actionHint: string; accent: string }[] = [
+  { status: 'PENDING', actionHint: 'รอเลขานุการตรวจสอบและอนุมัติ', accent: 'border-l-amber-400' },
+  { status: 'APPROVED', actionHint: 'ยืนยันนัดหมายแล้ว เข้าพบตามเวลาที่กำหนด', accent: 'border-l-emerald-500' },
+  { status: 'RESCHEDULE', actionHint: 'มีการเสนอเวลาใหม่ — กดเปิดดูเพื่อตอบรับ', accent: 'border-l-sky-500' },
+  { status: 'REJECTED', actionHint: 'ไม่ได้รับการอนุมัติ (ดูเหตุผลในรายละเอียด)', accent: 'border-l-rose-500' },
+  { status: 'CANCELLED', actionHint: 'รายการถูกยกเลิกแล้ว ไม่มีการนัดหมาย', accent: 'border-l-stone-400' },
 ]
 
-const LOCATION_ITEMS: { type: LocationType; icon: string }[] = [
-  { type: 'OFFICE', icon: 'home' },
-  { type: 'MEETING_ROOM', icon: 'users' },
-  { type: 'OFFSITE', icon: 'pin' },
-  { type: 'ONLINE', icon: 'laptop' },
+const LOCATION_ITEMS: { type: LocationType; icon: string; hint: string }[] = [
+  { type: 'OFFICE', icon: 'home', hint: 'เข้าพบที่ห้องผู้บริหารโดยตรง' },
+  { type: 'MEETING_ROOM', icon: 'users', hint: 'ระบุชื่อห้องประชุมในอุทยานฯ' },
+  { type: 'OFFSITE', icon: 'pin', hint: 'ระบุสถานที่ภายนอกให้ชัดเจน' },
+  { type: 'ONLINE', icon: 'laptop', hint: 'แนบลิงก์ประชุมออนไลน์ได้' },
 ]
 
 export default function UserManualDrawer({
@@ -198,12 +218,15 @@ export default function UserManualDrawer({
   isLoggedIn?: boolean
 }) {
   const [role, setRole] = useState<Role>(initialRole)
+  const [section, setSection] = useState<SectionTab>('guide')
   const [query, setQuery] = useState('')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
   useEffect(() => {
     if (open) {
       setRole(initialRole)
+      setSection('guide')
+      setQuery('')
       setOpenFaq(0)
     }
   }, [open, initialRole])
@@ -219,6 +242,7 @@ export default function UserManualDrawer({
 
   const guide = ROLE_GUIDES[role]
   const q = query.trim().toLowerCase()
+  const isSearching = q.length > 0
 
   const filteredSteps = useMemo(
     () =>
@@ -226,6 +250,7 @@ export default function UserManualDrawer({
         ? guide.steps.filter(
             (s) =>
               s.title.toLowerCase().includes(q) ||
+              s.where.toLowerCase().includes(q) ||
               s.desc.toLowerCase().includes(q) ||
               (s.tip && s.tip.toLowerCase().includes(q)),
           )
@@ -244,8 +269,8 @@ export default function UserManualDrawer({
   const filteredStatuses = useMemo(
     () =>
       q
-        ? STATUS_DESCRIPTIONS.filter((s) => s.desc.toLowerCase().includes(q) || s.status.toLowerCase().includes(q))
-        : STATUS_DESCRIPTIONS,
+        ? STATUS_ITEMS.filter((s) => s.actionHint.toLowerCase().includes(q) || s.status.toLowerCase().includes(q))
+        : STATUS_ITEMS,
     [q],
   )
 
@@ -253,52 +278,49 @@ export default function UserManualDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="คู่มือการใช้งานระบบ">
-      <div
-        className="fixed inset-0 bg-[#0d0d0d]/45 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
+      {/* Backdrop */}
+      <div className="fixed inset-0 bg-[#0d0d0d]/40 backdrop-blur-xs transition-opacity" onClick={onClose} />
 
-      <aside className="relative z-10 flex h-full w-full max-w-2xl animate-[drawer-in_0.32s_cubic-bezier(0.16,1,0.3,1)] flex-col border-l-2 border-[#0d0d0d] bg-[#eff0f3] text-[#0d0d0d] shadow-2xl">
-        {/* Top Drawer Header */}
-        <div className="border-b-2 border-[#0d0d0d]/15 bg-[#fffffe] px-5 pt-5 pb-4 sm:px-6">
+      {/* Drawer Panel */}
+      <aside className="relative z-10 flex h-full w-full max-w-2xl animate-[drawer-in_0.3s_cubic-bezier(0.16,1,0.3,1)] flex-col border-l-2 border-[#0d0d0d] bg-[#f7f7f9] text-[#0d0d0d] shadow-2xl">
+        {/* Header */}
+        <header className="border-b border-[#0d0d0d]/10 bg-[#fffffe] px-6 pt-5 pb-4">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]">
                 <Icon name="book" className="size-5" />
               </div>
               <div>
-                <div className="text-[11px] font-bold tracking-[0.14em] text-[#d9376e] uppercase">
-                  SP-EXECQ · USER GUIDE
-                </div>
-                <h2 className="text-lg font-bold text-[#0d0d0d] sm:text-xl">คู่มือการใช้งานระบบ</h2>
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#d9376e] uppercase">SP-ExecQ · User Guide</p>
+                <h2 className="text-xl font-bold tracking-tight text-[#0d0d0d]">คู่มือการใช้งานระบบ</h2>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#0d0d0d]/15 bg-[#eff0f3] p-2 text-[#2a2a2a] transition hover:border-[#0d0d0d] hover:bg-[#ff8e3c]/20"
+              className="rounded-xl border border-[#0d0d0d]/10 bg-[#f7f7f9] p-2 text-[#2a2a2a] transition hover:border-[#0d0d0d]/30 hover:bg-[#eff0f3]"
               aria-label="ปิดคู่มือการใช้งาน"
             >
               <Icon name="x" className="size-5" />
             </button>
           </div>
 
-          {/* Search Input */}
+          {/* Search Bar */}
           <div className="relative mt-4">
-            <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#2a2a2a]/50" />
+            <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#2a2a2a]/45" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาหัวข้อ เช่น จองคิว, เลื่อนนัด, สถานะ, ความลับ..."
-              className="w-full rounded-xl border border-[#0d0d0d]/25 bg-[#eff0f3]/70 py-2.5 pr-9 pl-10 text-sm text-[#0d0d0d] placeholder:text-[#2a2a2a]/50 focus:border-[#0d0d0d] focus:bg-[#fffffe] focus:outline-none focus:ring-2 focus:ring-[#ff8e3c]/40"
+              placeholder="ค้นหาวิธีใช้งาน เช่น จองคิว, เลื่อนนัด, สถานะ, ความลับ..."
+              className="w-full rounded-xl border border-[#0d0d0d]/15 bg-[#f7f7f9] py-2.5 pr-9 pl-10 text-sm text-[#0d0d0d] placeholder:text-[#2a2a2a]/45 transition focus:border-[#0d0d0d] focus:bg-[#fffffe] focus:outline-none focus:ring-2 focus:ring-[#ff8e3c]/35"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#2a2a2a]/60 hover:bg-[#0d0d0d]/10 hover:text-[#0d0d0d]"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[#2a2a2a]/55 hover:bg-[#0d0d0d]/10 hover:text-[#0d0d0d]"
                 aria-label="ล้างคำค้นหา"
               >
                 <Icon name="x" className="size-3.5" />
@@ -306,8 +328,8 @@ export default function UserManualDrawer({
             )}
           </div>
 
-          {/* Role Tabs */}
-          <div className="mt-3.5 flex flex-wrap gap-1.5" role="tablist" aria-label="เลือกบทบาทผู้ใช้งาน">
+          {/* Role Selector */}
+          <div className="mt-4 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="เลือกบทบาทผู้ใช้งาน">
             {ROLE_ORDER.map((r) => {
               const active = role === r
               const isMine = isLoggedIn && r === initialRole
@@ -321,10 +343,10 @@ export default function UserManualDrawer({
                     setRole(r)
                     setOpenFaq(0)
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]'
-                      : 'border border-[#0d0d0d]/15 bg-[#eff0f3] text-[#2a2a2a]/80 hover:border-[#0d0d0d]/40 hover:text-[#0d0d0d]'
+                      : 'border border-transparent bg-[#eff0f3] text-[#2a2a2a]/80 hover:bg-[#e4e6eb] hover:text-[#0d0d0d]'
                   }`}
                 >
                   <span>{ROLE_LABEL[r]}</span>
@@ -341,191 +363,268 @@ export default function UserManualDrawer({
               )
             })}
           </div>
-        </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
-          {/* Role Overview Card */}
-          <div className="rounded-2xl border border-[#0d0d0d]/20 bg-[#fffffe] p-4 shadow-[0_2px_0_rgba(13,13,13,0.06)]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff8e3c]/18 px-2.5 py-0.5 text-[11px] font-bold text-[#8b3f08]">
-                <span className="size-1.5 rounded-full bg-[#ff8e3c]" />
-                บทบาท: {ROLE_LABEL[role]}
-              </span>
-              <span className="text-[11px] font-medium text-[#2a2a2a]/60">
-                เมนูหลัก {guide.dockMenus.length} รายการ
-              </span>
+          {/* Section Sub-Navigation (Hidden during active search so all matches show cleanly) */}
+          {!isSearching && (
+            <div className="mt-3.5 flex gap-1 rounded-xl bg-[#eff0f3] p-1">
+              {(
+                [
+                  { id: 'guide', label: 'ขั้นตอนการใช้งาน', icon: 'list' },
+                  { id: 'legend', label: 'สถานะ & สัญลักษณ์', icon: 'info' },
+                  { id: 'faq', label: 'คำถามที่พบบ่อย', icon: 'help' },
+                ] as const
+              ).map((tab) => {
+                const active = section === tab.id
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSection(tab.id)}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-[#fffffe] text-[#0d0d0d] shadow-xs ring-1 ring-[#0d0d0d]/10'
+                        : 'text-[#2a2a2a]/70 hover:text-[#0d0d0d]'
+                    }`}
+                  >
+                    <Icon name={tab.icon} className={`size-3.5 ${active ? 'text-[#d9376e]' : ''}`} />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                )
+              })}
             </div>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#2a2a2a]">{guide.summary}</p>
+          )}
+        </header>
 
-            {/* Dock Menu Map */}
-            <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
-              {guide.dockMenus.map((m) => (
-                <div
-                  key={m.label}
-                  className="flex items-start gap-2.5 rounded-xl border border-[#0d0d0d]/10 bg-[#eff0f3]/75 p-2.5"
-                >
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#0d0d0d] text-[#ff8e3c]">
-                    <Icon name={m.icon} className="size-3.5" />
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+          {/* TAB 1: GUIDE (or Search Results) */}
+          {(section === 'guide' || isSearching) && (
+            <>
+              {/* Role Hero Banner */}
+              {!isSearching && (
+                <div className="rounded-2xl border border-[#0d0d0d]/10 bg-[#fffffe] p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff8e3c]/15 px-3 py-1 text-[11px] font-bold text-[#8b3f08]">
+                      <span className="size-1.5 rounded-full bg-[#ff8e3c]" />
+                      คู่มือสำหรับ {ROLE_LABEL[role]}
+                    </span>
+                    <span className="text-xs font-medium text-[#2a2a2a]/55">{guide.tagline}</span>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#0d0d0d]">{m.label}</div>
-                    <div className="mt-0.5 text-[11px] leading-snug text-[#2a2a2a]/75">{m.desc}</div>
+                  <p className="mt-3 text-sm leading-relaxed text-[#2a2a2a]">{guide.summary}</p>
+
+                  {/* Menu Shortcuts Overview */}
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                    {guide.dockMenus.map((m) => (
+                      <div
+                        key={m.label}
+                        className="rounded-xl border border-[#0d0d0d]/8 bg-[#f7f7f9] p-3 transition hover:border-[#0d0d0d]/20"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#0d0d0d] text-[#ff8e3c]">
+                            <Icon name={m.icon} className="size-3.5" />
+                          </span>
+                          <span className="text-xs font-bold text-[#0d0d0d]">{m.label}</span>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-[#2a2a2a]/70">{m.desc}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
+              )}
 
-          {/* Step-by-Step Quick Start */}
-          <section>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold tracking-wide text-[#0d0d0d]">ขั้นตอนการใช้งานหลัก</h3>
-              <span className="text-[11px] font-medium text-[#2a2a2a]/60">{filteredSteps.length} ขั้นตอน</span>
-            </div>
+              {/* Timeline Steps */}
+              <section>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#0d0d0d]">
+                    {isSearching ? 'ขั้นตอนที่พบ' : 'เริ่มต้นใช้งาน 3 ขั้นตอนง่ายๆ'}
+                  </h3>
+                  <span className="text-xs text-[#2a2a2a]/55">{filteredSteps.length} ขั้นตอน</span>
+                </div>
 
-            {filteredSteps.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#0d0d0d]/25 bg-[#fffffe] p-6 text-center text-xs text-[#2a2a2a]/65">
-                ไม่พบขั้นตอนที่ตรงกับคำว่า "{query}"
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {filteredSteps.map((step, idx) => (
-                  <div
-                    key={step.title}
-                    className="rounded-2xl border border-[#0d0d0d]/20 bg-[#fffffe] p-4 shadow-[0_2px_0_rgba(13,13,13,0.06)] transition hover:border-[#0d0d0d]/45"
-                  >
-                    <div className="flex items-start gap-3.5">
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#0d0d0d] bg-[#ff8e3c] text-xs font-extrabold text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]">
-                        {idx + 1}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <Icon name={step.icon} className="size-4 shrink-0 text-[#d9376e]" />
-                          <h4 className="text-sm font-bold text-[#0d0d0d]">{step.title}</h4>
+                {filteredSteps.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#0d0d0d]/20 bg-[#fffffe] p-6 text-center text-xs text-[#2a2a2a]/60">
+                    ไม่พบขั้นตอนที่ตรงกับ "{query}"
+                  </div>
+                ) : (
+                  <div className="relative space-y-4">
+                    {/* Vertical timeline line */}
+                    {filteredSteps.length > 1 && (
+                      <div className="absolute top-6 bottom-6 left-4.5 w-0.5 bg-[#0d0d0d]/10" aria-hidden />
+                    )}
+
+                    {filteredSteps.map((step, idx) => (
+                      <div key={step.title} className="relative flex gap-4">
+                        {/* Step Number Node */}
+                        <div className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#0d0d0d] bg-[#ff8e3c] text-xs font-extrabold text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]">
+                          {idx + 1}
                         </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#2a2a2a]/85 sm:text-[13px]">{step.desc}</p>
-                        {step.tip && (
-                          <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-[#ff8e3c]/12 px-3 py-2 text-[11px] leading-snug text-[#7a3706]">
-                            <Icon name="info" className="mt-0.5 size-3.5 shrink-0 text-[#d9376e]" />
-                            <span>
-                              <strong className="font-semibold">เคล็ดลับ:</strong> {step.tip}
+
+                        {/* Step Card */}
+                        <div className="flex-1 rounded-2xl border border-[#0d0d0d]/10 bg-[#fffffe] p-4 shadow-xs transition hover:border-[#0d0d0d]/25">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="flex items-center gap-2 text-sm font-bold text-[#0d0d0d]">
+                              <Icon name={step.icon} className="size-4 text-[#d9376e]" />
+                              {step.title}
+                            </h4>
+                            <span className="rounded-md bg-[#eff0f3] px-2 py-0.5 text-[11px] font-medium text-[#2a2a2a]/80">
+                              {step.where}
                             </span>
+                          </div>
+
+                          <p className="mt-2 text-[13px] leading-relaxed text-[#2a2a2a]/85">{step.desc}</p>
+
+                          {step.tip && (
+                            <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#ff8e3c]/12 px-3 py-2 text-xs leading-relaxed text-[#7a3706]">
+                              <Icon name="info" className="mt-0.5 size-3.5 shrink-0 text-[#d9376e]" />
+                              <span>
+                                <strong className="font-semibold">แนะนำ:</strong> {step.tip}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {/* TAB 2: STATUS & LEGEND (or Search Results) */}
+          {(section === 'legend' || isSearching) && (
+            <div className="space-y-6">
+              {/* Status Legend */}
+              <section>
+                <h3 className="mb-3 text-sm font-bold text-[#0d0d0d]">ความหมายของสถานะคำขอ</h3>
+                {filteredStatuses.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-[#0d0d0d]/20 bg-[#fffffe] p-5 text-center text-xs text-[#2a2a2a]/60">
+                    ไม่พบสถานะที่ตรงกับ "{query}"
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {filteredStatuses.map((item) => (
+                      <div
+                        key={item.status}
+                        className={`flex items-center justify-between gap-4 rounded-xl border border-[#0d0d0d]/10 border-l-4 ${item.accent} bg-[#fffffe] px-4 py-3 shadow-xs`}
+                      >
+                        <StatusBadge status={item.status} />
+                        <p className="flex-1 text-xs leading-relaxed text-[#2a2a2a]/85 sm:text-[13px]">{item.actionHint}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Location Types */}
+              {!isSearching && (
+                <section>
+                  <h3 className="mb-3 text-sm font-bold text-[#0d0d0d]">รูปแบบสถานที่เข้าพบ</h3>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {LOCATION_ITEMS.map((loc) => (
+                      <div
+                        key={loc.type}
+                        className="flex items-start gap-3 rounded-xl border border-[#0d0d0d]/10 bg-[#fffffe] p-3.5 shadow-xs"
+                      >
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#eff0f3] text-[#0d0d0d]">
+                          <Icon name={loc.icon} className="size-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#0d0d0d]">{LOCATION_LABEL[loc.type]}</div>
+                          <div className="mt-0.5 text-[11px] leading-snug text-[#2a2a2a]/70">{loc.hint}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Notification & Privacy Callout */}
+              {!isSearching && (
+                <section className="rounded-2xl bg-[#0d0d0d] p-5 text-[#fffffe]">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[#ff8e3c]">
+                    <Icon name="bell" className="size-4" />
+                    <span>การแจ้งเตือนและความเป็นส่วนตัว</span>
+                  </div>
+                  <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#fffffe]/85">
+                    <li>• ทุกความเคลื่อนไหวของคำขอจะแจ้งเตือนที่ไอคอนกระดิ่งมุมขวาบน กดเพื่อเปิดดูรายการได้ทันที</li>
+                    <li>• รายการที่ตั้งค่าเป็นความลับ ระบบจะแสดงให้พนักงานเห็นเพียงสถานะ "ไม่ว่าง" เพื่อความปลอดภัยของข้อมูล</li>
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: FAQ (or Search Results) */}
+          {(section === 'faq' || isSearching) && (
+            <section>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#0d0d0d]">คำถามที่พบบ่อย ({ROLE_LABEL[role]})</h3>
+                <span className="text-xs text-[#2a2a2a]/55">{filteredFaqs.length} ข้อ</span>
+              </div>
+
+              {filteredFaqs.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#0d0d0d]/20 bg-[#fffffe] p-6 text-center text-xs text-[#2a2a2a]/60">
+                  ไม่พบคำถามที่ตรงกับ "{query}"
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {filteredFaqs.map((faq, idx) => {
+                    const isOpen = openFaq === idx
+                    return (
+                      <div
+                        key={faq.q}
+                        className={`overflow-hidden rounded-2xl border bg-[#fffffe] transition ${
+                          isOpen ? 'border-[#0d0d0d]/30 shadow-xs' : 'border-[#0d0d0d]/10'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaq(isOpen ? null : idx)}
+                          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-[13px] font-bold text-[#0d0d0d] transition hover:bg-[#f7f7f9]"
+                          aria-expanded={isOpen}
+                        >
+                          <span>{faq.q}</span>
+                          <span
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-full transition ${
+                              isOpen ? 'bg-[#ff8e3c] text-[#0d0d0d]' : 'bg-[#eff0f3] text-[#2a2a2a]/65'
+                            }`}
+                          >
+                            <Icon
+                              name="right"
+                              className={`size-3.5 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`}
+                            />
+                          </span>
+                        </button>
+                        {isOpen && (
+                          <div className="border-t border-[#0d0d0d]/8 bg-[#f7f7f9]/80 px-4 py-3.5 text-[13px] leading-relaxed text-[#2a2a2a]/85">
+                            {faq.a}
                           </div>
                         )}
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Status Legend & Locations */}
-          <section className="grid gap-4 sm:grid-cols-2">
-            {/* Status Legend */}
-            <div className="rounded-2xl border border-[#0d0d0d]/20 bg-[#fffffe] p-4 shadow-[0_2px_0_rgba(13,13,13,0.06)]">
-              <h3 className="mb-3 text-sm font-bold text-[#0d0d0d]">ความหมายของสถานะ</h3>
-              <div className="space-y-2.5">
-                {filteredStatuses.map((item) => (
-                  <div key={item.status} className="flex items-start gap-2.5">
-                    <div className="pt-0.5">
-                      <StatusBadge status={item.status} />
-                    </div>
-                    <p className="text-[11px] leading-snug text-[#2a2a2a]/80">{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Locations & Notification Tip */}
-            <div className="flex flex-col gap-4">
-              <div className="rounded-2xl border border-[#0d0d0d]/20 bg-[#fffffe] p-4 shadow-[0_2px_0_rgba(13,13,13,0.06)]">
-                <h3 className="mb-3 text-sm font-bold text-[#0d0d0d]">รูปแบบสถานที่เข้าพบ</h3>
-                <div className="space-y-2">
-                  {LOCATION_ITEMS.map((loc) => (
-                    <div key={loc.type} className="flex items-center gap-2.5 text-xs text-[#2a2a2a]">
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#eff0f3] text-[#0d0d0d]">
-                        <Icon name={loc.icon} className="size-3.5" />
-                      </span>
-                      <span className="font-medium">{LOCATION_LABEL[loc.type]}</span>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#0d0d0d]/20 bg-[#0d0d0d] p-4 text-[#fffffe]">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#ff8e3c]">
-                  <Icon name="bell" className="size-4" />
-                  <span>ระบบแจ้งเตือนอัตโนมัติ</span>
-                </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#fffffe]/80">
-                  ทุกความเคลื่อนไหวของคำขอ (อนุมัติ / ขอเลื่อนนัด / ปฏิเสธ) จะแจ้งเตือนที่ไอคอนกระดิ่งมุมขวาบน กดเพื่อเปิดดูรายการนั้นได้ทันที
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* FAQ Accordion */}
-          <section>
-            <h3 className="mb-3 text-sm font-bold text-[#0d0d0d]">คำถามที่พบบ่อย (FAQ)</h3>
-            {filteredFaqs.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#0d0d0d]/25 bg-[#fffffe] p-5 text-center text-xs text-[#2a2a2a]/65">
-                ไม่พบคำถามที่ตรงกับคำค้นหา
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {filteredFaqs.map((faq, idx) => {
-                  const isOpen = openFaq === idx
-                  return (
-                    <div
-                      key={faq.q}
-                      className="overflow-hidden rounded-xl border border-[#0d0d0d]/20 bg-[#fffffe] transition"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-bold text-[#0d0d0d] transition hover:bg-[#eff0f3]/60 sm:text-[13px]"
-                        aria-expanded={isOpen}
-                      >
-                        <span>{faq.q}</span>
-                        <Icon
-                          name="right"
-                          className={`size-4 shrink-0 text-[#2a2a2a]/60 transition-transform duration-200 ${
-                            isOpen ? 'rotate-90 text-[#d9376e]' : ''
-                          }`}
-                        />
-                      </button>
-                      {isOpen && (
-                        <div className="border-t border-[#0d0d0d]/10 bg-[#eff0f3]/45 px-4 py-3 text-xs leading-relaxed text-[#2a2a2a]/85">
-                          {faq.a}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
+              )}
+            </section>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0d0d0d]/15 bg-[#fffffe] px-5 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2 text-xs text-[#2a2a2a]/75">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0d0d0d]/10 bg-[#fffffe] px-6 py-3.5">
+          <div className="flex items-center gap-2 text-xs text-[#2a2a2a]/70">
             <Icon name="mail" className="size-4 text-[#d9376e]" />
             <span>
-              ติดปัญหาการใช้งานติดต่อ{' '}
-              <span className="font-semibold text-[#0d0d0d]">support@sp-psu.ac.th</span>
+              ติดต่อผู้ดูแลระบบ: <strong className="font-semibold text-[#0d0d0d]">support@sp-psu.ac.th</strong>
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#0d0d0d] bg-[#ff8e3c] px-4 py-1.5 text-xs font-bold text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d] transition hover:bg-[#ff7e21]"
+            className="rounded-xl border border-[#0d0d0d] bg-[#ff8e3c] px-4 py-2 text-xs font-bold text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d] transition hover:bg-[#ff7e21]"
           >
             เข้าใจแล้ว ปิดคู่มือ
           </button>
-        </div>
+        </footer>
       </aside>
     </div>
   )
