@@ -6,19 +6,11 @@ import loginThumb3 from '../assets/979240fe-0640-4983-82d2-113e5f39a399.png'
 import logoPsu from '../assets/psu1.webp'
 import logoSouth from '../assets/logo_south.png'
 import { Icon } from '../components/ui'
-import { ROLE_LABEL } from '../data'
 import { useStore } from '../store'
 
 const REMEMBER_KEY = 'sp-execq-username'
 const CLOUD_IMG =
   'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261115_005635_6590354a-216c-40a2-9f84-93abe97dc7b1.png&w=2400&q=85'
-
-const demos = [
-  { u: 'staff', role: 'STAFF' as const },
-  { u: 'secretary', role: 'SECRETARY' as const },
-  { u: 'director', role: 'EXECUTIVE' as const },
-  { u: 'admin', role: 'ADMIN' as const },
-]
 
 interface Slide {
   id: number
@@ -469,30 +461,6 @@ export default function Login() {
                     )}
                   </button>
                 </form>
-
-                {/* Demo Accounts */}
-                <details className="mt-4 rounded-xl border border-dashed border-[#e6d5cb] bg-[#fdfaf8] p-2.5">
-                  <summary className="cursor-pointer list-none text-center text-[11px] font-medium text-[#5c5156] hover:text-[#1d1a1c]">
-                    บัญชีทดลองสำหรับการสาธิต (รหัสผ่าน 1234)
-                  </summary>
-                  <div className="mt-2 grid grid-cols-2 gap-1.5">
-                    {demos.map((d) => (
-                      <button
-                        key={d.u}
-                        type="button"
-                        onClick={() => {
-                          setU(d.u)
-                          setP('1234')
-                          setErr(null)
-                        }}
-                        className="rounded-lg border border-[#ead9cf] bg-white px-2.5 py-1.5 text-left transition hover:border-[#f39419] hover:bg-[#fdf0e7]"
-                      >
-                        <div className="text-[11px] font-semibold text-[#1d1a1c]">{ROLE_LABEL[d.role]}</div>
-                        <div className="text-[10px] text-[#8a7f83]">{d.u}</div>
-                      </button>
-                    ))}
-                  </div>
-                </details>
               </>
             )}
           </div>
