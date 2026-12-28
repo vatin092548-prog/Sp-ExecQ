@@ -19,6 +19,8 @@ import {
   thaiDate,
 } from './data'
 
+const SESSION_KEY = 'sp-execq-session-id'
+
 function resolveSetState<T>(action: SetStateAction<T>, prev: T): T {
   return typeof action === 'function' ? (action as (p: T) => T)(prev) : action
 }
@@ -34,7 +36,13 @@ function useStoreValue() {
     u4: { start: '08:30', end: '16:30' },
     u5: { start: '08:30', end: '16:30' },
   })
-  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [currentId, setCurrentId] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(SESSION_KEY)
+    } catch {
+      return null
+    }
+  })
   const [toast, setToast] = useState<string | null>(null)
   const dbReady = useRef(false)
 
@@ -112,7 +120,7 @@ function useStoreValue() {
       return next
     })
 
-  const me = users.find((u) => u.id === currentId) || null
+  const me = users.find((u) => u.id === currentId && u.status === 'ACTIVE') || null
   const executives = users.filter((u) => u.role === 'EXECUTIVE' && u.status === 'ACTIVE')
   const secretaries = users.filter((u) => u.role === 'SECRETARY' && u.status === 'ACTIVE')
   const userById = (id: string) => users.find((u) => u.id === id)
@@ -179,9 +187,21 @@ function useStoreValue() {
       if (!u || u.password !== password) return 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
       if (u.status === 'INACTIVE') return 'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ'
       setCurrentId(u.id)
+      try {
+        window.localStorage.setItem(SESSION_KEY, u.id)
+      } catch {
+        // ignore storage errors
+      }
       return null
     },
-    logout: () => setCurrentId(null),
+    logout() {
+      setCurrentId(null)
+      try {
+        window.localStorage.removeItem(SESSION_KEY)
+      } catch {
+        // ignore storage errors
+      }
+    },
 
     createRequest(data: Omit<Appointment, 'id' | 'history' | 'createdAt' | 'notes' | 'status'>, editId?: string) {
       const newEmails = makeEmails(
