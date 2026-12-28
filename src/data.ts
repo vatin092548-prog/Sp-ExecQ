@@ -187,48 +187,9 @@ export const seedRoutines: Routine[] = [
 ]
 
 export function seedAppointments(): Appointment[] {
-  const mon = startOfWeek(new Date())
-  const d = (n: number) => toKey(addDays(mon, n))
-  const now = new Date().toISOString()
-  const base = (p: Partial<Appointment> & Pick<Appointment, 'id' | 'date' | 'start' | 'end' | 'title' | 'requesterId' | 'deptId' | 'status'>): Appointment => ({
-    execId: 'u4',
-    detail: '',
-    categoryId: 'c2',
-    urgency: 'NORMAL',
-    locationType: 'OFFICE',
-    attendeeCount: 1,
-    files: [],
-    kind: 'REQUEST',
-    confidential: false,
-    notes: [],
-    history: [{ at: now, by: 'ระบบ', action: 'สร้างคำขอ' }],
-    createdAt: now,
-    ...p,
-  })
-  return [
-    base({ id: 'a1', date: d(0), start: '13:00', end: '14:00', title: 'นำเสนอแผนการตลาดไตรมาส 3', detail: 'นำเสนอแผนกลยุทธ์การตลาดและงบประมาณที่เกี่ยวข้อง', requesterId: 'u1', deptId: 'd2', status: 'APPROVED', categoryId: 'c1', files: ['แผนการตลาด_Q3.pdf'] }),
-    base({ id: 'a2', date: d(1), start: '10:00', end: '11:00', title: 'รายงานผลการทดลองต้นแบบ', detail: 'รายงานผลการทดสอบต้นแบบเซนเซอร์ระยะที่ 2', requesterId: 'u2', deptId: 'd3', status: 'APPROVED', locationType: 'MEETING_ROOM', locationDetail: 'ห้องประชุม 3', attendeeCount: 5, files: ['ผลการทดลอง.pdf', 'ภาพประกอบ.zip'] }),
-    base({ id: 'a3', date: d(1), start: '14:00', end: '15:30', title: 'หารือการปรับโครงสร้างงบประมาณ', detail: 'ประเด็นอ่อนไหว', requesterId: 'u8', deptId: 'd1', status: 'APPROVED', confidential: true, categoryId: 'c4' }),
-    base({ id: 'a4', date: d(2), start: '09:30', end: '10:30', title: 'ขอลงนามบันทึกความร่วมมือกับบริษัท ABC', detail: 'ลงนาม MOU ความร่วมมือด้านการบ่มเพาะสตาร์ทอัพ', requesterId: 'u1', deptId: 'd2', status: 'PENDING', urgency: 'URGENT', categoryId: 'c3', attendeeCount: 3, external: { name: 'คุณวิชัย ตั้งมั่น', org: 'บริษัท ABC จำกัด', count: 3 }, files: ['MOU_draft_v3.docx'] }),
-    base({ id: 'a5', date: d(2), start: '13:30', end: '14:30', title: 'ทบทวนระบบเครือข่ายใหม่', detail: 'นำเสนอสถาปัตยกรรมระบบเครือข่ายใหม่', requesterId: 'u8', deptId: 'd1', status: 'PENDING', execId: 'u5', locationType: 'ONLINE', locationDetail: 'https://meet.google.com/abc-defg-hij' }),
-    base({ id: 'a6', date: d(3), start: '08:30', end: '12:00', title: 'ภารกิจตรวจเยี่ยมพื้นที่ภาคเหนือ', detail: 'ตรวจเยี่ยมศูนย์บ่มเพาะ จ.เชียงใหม่', requesterId: 'u3', deptId: 'd0', status: 'APPROVED', kind: 'MISSION', locationType: 'OFFSITE', locationDetail: 'จ.เชียงใหม่' }),
-    base({ id: 'a7', date: d(4), start: '11:00', end: '12:00', title: 'ติดตามความคืบหน้าโครงการ Smart Lab', detail: 'อัปเดตสถานะโครงการ', requesterId: 'u2', deptId: 'd3', status: 'PENDING', urgency: 'URGENT' }),
-    base({ id: 'a8', date: d(0), start: '15:00', end: '16:00', title: 'ไม่ว่าง', detail: 'ภารกิจส่วนตัว', requesterId: 'u4', deptId: 'd0', status: 'APPROVED', kind: 'BLOCK' }),
-    base({ id: 'a9', date: d(7), start: '10:00', end: '11:00', title: 'ขอปรึกษาเรื่องงบลงทุน', detail: 'งบลงทุนครุภัณฑ์ปี 2569', requesterId: 'u1', deptId: 'd2', status: 'RESCHEDULE', categoryId: 'c4', proposal: { date: d(8), start: '14:00', end: '15:00', locationType: 'MEETING_ROOM', locationDetail: 'ห้องประชุม 2', note: 'ผู้อำนวยการติดภารกิจช่วงเช้า ขอเสนอเป็นช่วงบ่ายวันถัดไปที่ห้องประชุม 2' } }),
-    base({ id: 'a10', date: d(-3), start: '10:00', end: '11:00', title: 'ขออนุมัติจัดงาน Open House', detail: '', requesterId: 'u1', deptId: 'd2', status: 'REJECTED', reason: 'ช่วงเวลาซ้อนกับงานพิธีสำคัญ ขอให้จองใหม่หลังวันที่ 15', categoryId: 'c1' }),
-    base({ id: 'a11', date: d(-5), start: '13:00', end: '14:00', title: 'รายงานงบการเงินไตรมาส', detail: '', requesterId: 'u8', deptId: 'd4', status: 'APPROVED', categoryId: 'c4' }),
-    base({ id: 'a12', date: d(-8), start: '09:00', end: '10:00', title: 'นำเสนอระบบ ERP', detail: '', requesterId: 'u2', deptId: 'd5', status: 'APPROVED', execId: 'u5' }),
-    base({ id: 'a13', date: d(-10), start: '14:00', end: '15:00', title: 'หารือกับมหาวิทยาลัยพันธมิตร', detail: '', requesterId: 'u2', deptId: 'd3', status: 'CANCELLED', reason: 'ผู้เข้าพบติดภารกิจ' }),
-    base({ id: 'a14', date: d(8), start: '09:00', end: '10:00', title: 'ประชุมคณะกรรมการบริหารความเสี่ยง', detail: '', requesterId: 'u8', deptId: 'd1', status: 'APPROVED', execId: 'u5', locationType: 'MEETING_ROOM' }),
-  ]
+  return []
 }
 
 export function seedEmails(): Email[] {
-  const now = new Date().toISOString()
-  return [
-    { id: 'e1', to: 'u1', subject: 'อนุมัติคำขอ: นำเสนอแผนการตลาดไตรมาส 3', body: 'คำขอเข้าพบผู้อำนวยการของท่านได้รับการอนุมัติแล้ว', at: now, read: false },
-    { id: 'e2', to: 'u1', subject: 'เสนอวันเวลาใหม่: ขอปรึกษาเรื่องงบลงทุน', body: 'เลขานุการเสนอวันเวลาใหม่ กรุณายืนยันในระบบ', at: now, read: false },
-    { id: 'e3', to: 'u3', subject: 'คำขอใหม่ (ด่วน): ขอลงนามบันทึกความร่วมมือกับบริษัท ABC', body: 'มีคำขอจองคิวใหม่รอการพิจารณา', at: now, read: false },
-    { id: 'e4', to: 'u4', subject: 'สรุปตารางงานประจำวัน', body: 'วันนี้ท่านมีนัดหมาย 2 รายการ', at: now, read: false },
-  ]
+  return []
 }
