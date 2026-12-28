@@ -129,12 +129,12 @@ function Shell() {
               setInbox(false)
               setProfileOpen(false)
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#fffffe] px-2.5 py-2 text-xs font-semibold text-[#0d0d0d] ring-1 ring-[#0d0d0d]/20 transition hover:bg-[#ff8e3c]/15 sm:px-3.5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#ff8e3c] px-3 py-2 text-xs font-bold text-[#0d0d0d] ring-1 ring-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d] transition hover:-translate-y-0.5 hover:bg-[#ff7e21] active:translate-y-0 sm:px-3.5"
             aria-label="คู่มือการใช้งาน"
             title="คู่มือการใช้งานระบบ"
           >
-            <Icon name="book" className="size-4 text-[#d9376e]" />
-            <span className="hidden sm:inline">คู่มือ</span>
+            <Icon name="book" className="size-4 shrink-0" />
+            <span className="hidden sm:inline">คู่มือใช้งาน</span>
           </button>
 
           {/* Notification Bell */}
@@ -211,21 +211,9 @@ function Shell() {
                     type="button"
                     onClick={() => {
                       setProfileOpen(false)
-                      setManualOpen(true)
-                    }}
-                    className="mt-1.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-[#0d0d0d] transition hover:bg-[#eff0f3]"
-                  >
-                    <Icon name="book" className="size-4 text-[#d9376e]" />
-                    <span>คู่มือการใช้งาน</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileOpen(false)
                       logout()
                     }}
-                    className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#d9376e] transition hover:bg-[#d9376e]/10"
+                    className="mt-1.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#d9376e] transition hover:bg-[#d9376e]/10"
                   >
                     <Icon name="logout" className="size-4" />
                     <span>ออกจากระบบ</span>
