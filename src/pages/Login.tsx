@@ -169,7 +169,7 @@ export default function Login() {
         setPointer({ x: nx, y: ny })
       }}
       className="relative min-h-screen w-full overflow-hidden bg-[#f7d9c6] text-[#1d1a1c] antialiased select-none"
-      style={{ fontFamily: "'Urbanist', 'IBM Plex Sans Thai', sans-serif" }}
+      style={{ fontFamily: "'Urbanist', 'Anuphan', sans-serif" }}
     >
       {/* 1. Stacked Full-Bleed Slides with Misty Right-to-Left Wipe */}
       <div className="absolute inset-0 overflow-hidden">
