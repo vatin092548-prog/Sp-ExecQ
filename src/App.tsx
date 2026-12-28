@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import logoSouth from './assets/logo_south.png'
+import AppointmentDetail from './components/AppointmentDetail'
 import Inbox from './components/Inbox'
 import { Icon } from './components/ui'
 import { ROLE_LABEL, type Role } from './data'
@@ -23,6 +24,7 @@ function Shell() {
   const [inbox, setInbox] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [bookDrawer, setBookDrawer] = useState(false)
+  const [notiApptId, setNotiApptId] = useState<string | null>(null)
   const [welcome, setWelcome] = useState<string | null>(null)
 
   const navs: Record<Role, Nav[]> = {
@@ -134,7 +136,13 @@ function Shell() {
                 </span>
               )}
             </button>
-            {inbox && <Inbox onClose={() => setInbox(false)} />}
+            {inbox && (
+              <Inbox
+                onClose={() => setInbox(false)}
+                onOpenAppt={(id) => setNotiApptId(id)}
+                onNavigate={(p) => setPage(p)}
+              />
+            )}
           </div>
 
           {/* Profile Dropdown Pill */}
@@ -295,6 +303,8 @@ function Shell() {
           <Icon name="check" className="size-4 text-[#ff8e3c]" /> {toast || welcome}
         </div>
       )}
+
+      <AppointmentDetail appt={appointments.find((a) => a.id === notiApptId) || null} onClose={() => setNotiApptId(null)} />
     </div>
   )
 }
