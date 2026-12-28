@@ -1,0 +1,15 @@
+{
+  "title": "SP-ExecQ | ระบบจองคิวผู้บริหาร อุทยานวิทยาศาสตร์ ม.อ.",
+  "description": "ระบบจองคิวผู้บริหารสำหรับพนักงาน เลขานุการ และผู้บริหาร จัดการคำขอ อนุมัติ นัดหมาย และปฏิทิน พร้อมติดตามสถานะได้ในที่เดียว",
+  "language": "th",
+  "icons": {
+    "icon": "/sp-icon.svg"
+  },
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
