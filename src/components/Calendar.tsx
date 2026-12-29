@@ -19,9 +19,9 @@ export interface CalEvent {
   confidential?: boolean
 }
 
-const H_START = 7
-const H_END = 19
-const HOUR_PX = 68
+const H_START = 8
+const H_END = 18
+const HOUR_PX = 58
 
 /** Resolves what a given viewer may see for one executive. Staff never see other departments' topics. */
 export function useCalendarEvents(execId: string, viewer: User) {
@@ -168,7 +168,6 @@ export default function Calendar({
   const [cursor, setCursor] = useState(new Date())
   const [showWeekend, setShowWeekend] = useState(false)
   const [showMiniPicker, setShowMiniPicker] = useState(false)
-  const [hovered, setHovered] = useState<CalEvent | null>(null)
   const [nowMin, setNowMin] = useState(() => {
     const d = new Date()
     return d.getHours() * 60 + d.getMinutes()
@@ -230,7 +229,6 @@ export default function Calendar({
 
   const nowTop = ((nowMin - H_START * 60) / 60) * HOUR_PX
   const showNowLine = nowMin >= H_START * 60 && nowMin <= H_END * 60
-  const nowLabel = `${pad(Math.floor(nowMin / 60))}:${pad(nowMin % 60)}`
 
   // Mini month grid for quick date jump popover
   const miniDays = useMemo(() => {
@@ -363,8 +361,8 @@ export default function Calendar({
         </div>
       </div>
 
-      {/* Slot-First Quick Bar (Shown on Day/Week when booking is enabled) */}
-      {(view === 'day' || view === 'week') && onSlot && (
+      {/* Slot-First Quick Bar (Shown on Day view when booking is enabled) */}
+      {view === 'day' && onSlot && (
         <div className="flex flex-wrap items-center gap-2 border-b border-[#0d0d0d]/10 bg-[#f7f7f9]/85 px-4 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#2a2a2a]">
             <span className="size-2 rounded-full bg-emerald-500" />
@@ -519,8 +517,7 @@ export default function Calendar({
                           click(e)
                         }
                       }}
-                      onMouseEnter={() => setHovered(e)}
-                      onMouseLeave={() => setHovered(null)}
+                      title={`${e.label} (${e.start}–${e.end} น.)${e.sub ? ` · ${e.sub}` : ''}`}
                       className="flex w-full items-center gap-1.5 truncate rounded-md border border-l-2 px-1.5 py-0.5 text-left text-[11px] transition hover:brightness-[0.97]"
                       style={eventStyle(e)}
                     >
@@ -539,44 +536,31 @@ export default function Calendar({
         /* View 3 & 4: Day / Week Time-Grid */
         <div className="overflow-x-auto">
           <div style={{ minWidth: view === 'week' ? (showWeekend ? 840 : 680) : 0 }}>
-            {/* Column Headers with Queue Count Badge */}
+            {/* Clean Column Headers */}
             <div className="sticky top-0 z-10 flex border-b border-[#0d0d0d]/15 bg-[#fffffe]">
-              <div className="w-16 shrink-0" />
+              <div className="w-14 shrink-0" />
               {days.map((k) => {
                 const d = fromKey(k)
                 const isToday = k === todayKey()
                 const isSelected = k === activeKey
-                const weekend = [0, 6].includes(d.getDay())
-                const dayCount = all.filter((e) => e.date === k).length
                 return (
                   <button
                     key={k}
                     type="button"
                     onClick={() => setCursor(d)}
-                    className={`flex-1 border-l border-[#0d0d0d]/10 py-2.5 text-center transition hover:bg-[#f7f7f9] ${
-                      isToday ? 'bg-[#fff2e8]/80' : isSelected ? 'bg-[#f7f7f9]' : ''
+                    className={`flex-1 border-l border-[#0d0d0d]/10 py-2 text-center transition hover:bg-[#f7f7f9] ${
+                      isToday ? 'bg-[#fff2e8]/60' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span className={`text-xs ${isToday ? 'font-bold text-[#d9376e]' : 'text-[#2a2a2a]/65'}`}>
-                        {d.toLocaleDateString('th-TH', { weekday: 'short' })}
-                      </span>
-                      {!weekend && (
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                            dayCount === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-[#eff0f3] text-[#2a2a2a]/75'
-                          }`}
-                        >
-                          {dayCount === 0 ? 'ว่าง' : `${dayCount} คิว`}
-                        </span>
-                      )}
+                    <div className={`text-[11px] ${isToday ? 'font-bold text-[#d9376e]' : 'font-medium text-[#2a2a2a]/60'}`}>
+                      {d.toLocaleDateString('th-TH', { weekday: 'short' })}
                     </div>
                     <div
-                      className={`mx-auto mt-1 flex size-7 items-center justify-center rounded-full text-sm font-bold ${
+                      className={`mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm font-bold ${
                         isToday
                           ? 'bg-[#ff8e3c] text-[#0d0d0d] ring-1 ring-[#0d0d0d]'
-                          : isSelected
-                            ? 'bg-[#0d0d0d] text-[#fffffe]'
+                          : isSelected && view === 'week'
+                            ? 'bg-[#0d0d0d]/8 text-[#0d0d0d]'
                             : 'text-[#0d0d0d]'
                       }`}
                     >
@@ -589,14 +573,14 @@ export default function Calendar({
 
             {/* Time Grid */}
             <div className="relative flex" style={{ height: (H_END - H_START) * HOUR_PX }}>
-              <div className="w-16 shrink-0 bg-[#f7f7f9]">
+              <div className="w-14 shrink-0 bg-[#f7f7f9]/70">
                 {Array.from({ length: H_END - H_START }, (_, i) => (
-                  <div key={i} className="relative text-right text-[11px] font-medium text-[#2a2a2a]/55 tabular-nums" style={{ height: HOUR_PX }}>
-                    <span className="absolute -top-2 right-2.5">{pad(H_START + i)}:00</span>
+                  <div key={i} className="relative text-right text-[11px] font-medium text-[#2a2a2a]/50 tabular-nums" style={{ height: HOUR_PX }}>
+                    <span className="absolute -top-2 right-2">{pad(H_START + i)}:00</span>
                   </div>
                 ))}
               </div>
-              {days.map((k) => {
+              {days.map((k, dayIdx) => {
                 const weekend = [0, 6].includes(fromKey(k).getDay())
                 const isToday = k === todayKey()
                 const dayWh = resolveWorkHours(execWh, k)
@@ -606,54 +590,52 @@ export default function Calendar({
                 const lunchTop = hasLunch ? ((toMin(dayWh.lunchStart!) - H_START * 60) / 60) * HOUR_PX : 0
                 const lunchH = hasLunch ? ((toMin(dayWh.lunchEnd!) - toMin(dayWh.lunchStart!)) / 60) * HOUR_PX : 0
                 return (
-                  <div key={k} className={`relative flex-1 border-l border-[#0d0d0d]/10 ${weekend ? 'bg-[#eff0f3]/90' : 'bg-[#eff0f3]/55'}`}>
+                  <div key={k} className={`relative flex-1 border-l border-[#0d0d0d]/10 ${weekend ? 'bg-[#eff0f3]/90' : 'bg-[#eff0f3]/50'}`}>
                     {!weekend && <div className="absolute inset-x-0 bg-[#fffffe]" style={{ top: whTop, height: whH }} />}
                     {hasLunch && (
                       <div
-                        className="pointer-events-none absolute inset-x-0 flex items-center justify-center border-y border-dashed border-amber-400/50 bg-amber-50/70 text-[10px] font-semibold text-amber-800/75"
+                        title={`พักกลางวัน ${dayWh.lunchStart}–${dayWh.lunchEnd} น.`}
+                        className="pointer-events-none absolute inset-x-0 flex items-center justify-center border-y border-amber-200/60 bg-amber-50/45 text-[10px] font-medium text-amber-800/55"
                         style={{ top: lunchTop, height: lunchH }}
                       >
-                        พักกลางวัน {dayWh.lunchStart}–{dayWh.lunchEnd}
+                        {(dayIdx === 0 || view === 'day') && 'พักกลางวัน'}
                       </div>
                     )}
                     {Array.from({ length: H_END - H_START }, (_, i) => (
                       <div
                         key={i}
-                        className={`group relative border-b border-[#0d0d0d]/8 ${onSlot && !weekend ? 'cursor-pointer hover:bg-emerald-500/8' : ''}`}
+                        className={`group relative border-b border-[#0d0d0d]/8 ${onSlot && !weekend ? 'cursor-pointer hover:bg-[#ff8e3c]/10' : ''}`}
                         style={{ height: HOUR_PX }}
                         onClick={() => !weekend && onSlot?.(k, `${pad(H_START + i)}:00`)}
                       >
                         {onSlot && !weekend && (
-                          <span className="pointer-events-none absolute top-1.5 right-1.5 hidden rounded-md border border-emerald-600/30 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 shadow-2xs group-hover:inline-block">
-                            + ว่าง {pad(H_START + i)}:00
+                          <span className="pointer-events-none absolute top-1 right-1.5 hidden text-[10px] font-semibold text-[#d9376e] group-hover:inline-block">
+                            + จอง {pad(H_START + i)}:00
                           </span>
                         )}
                       </div>
                     ))}
 
-                    {/* Current Time Indicator with Live Pill */}
+                    {/* Current Time Indicator */}
                     {isToday && showNowLine && (
                       <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: nowTop }}>
-                        <span className="-ml-1 rounded-full bg-[#d9376e] px-1.5 py-0.5 text-[9px] font-bold text-white tabular-nums shadow-xs">
-                          {nowLabel}
-                        </span>
-                        <div className="h-[2px] flex-1 bg-[#d9376e]" />
+                        <span className="-ml-1.5 size-2.5 rounded-full bg-[#d9376e] ring-2 ring-[#fffffe]" />
+                        <div className="h-[1.5px] flex-1 bg-[#d9376e]" />
                       </div>
                     )}
 
                     {/* Soft-Tint Event Cards */}
                     {layout(all.filter((e) => e.date === k)).map(({ e, lane, lanes }) => {
                       const top = ((toMin(e.start) - H_START * 60) / 60) * HOUR_PX
-                      const h = Math.max(28, ((toMin(e.end) - toMin(e.start)) / 60) * HOUR_PX - 2)
+                      const h = Math.max(26, ((toMin(e.end) - toMin(e.start)) / 60) * HOUR_PX - 2)
                       return (
                         <button
                           key={e.id}
                           type="button"
                           onClick={() => click(e)}
-                          onMouseEnter={() => setHovered(e)}
-                          onMouseLeave={() => setHovered(null)}
-                          className={`absolute overflow-hidden rounded-xl border border-l-4 px-2.5 py-1.5 text-left text-xs leading-snug shadow-2xs transition ${
-                            e.apptId && onEvent ? 'cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : 'cursor-default'
+                          title={`${e.label} (${e.start}–${e.end} น.)${e.sub ? ` · ${e.sub}` : ''}`}
+                          className={`absolute overflow-hidden rounded-lg border border-l-4 px-2 py-1 text-left text-xs leading-snug shadow-2xs transition ${
+                            e.apptId && onEvent ? 'cursor-pointer hover:brightness-[0.97]' : 'cursor-default'
                           }`}
                           style={{
                             top,
@@ -667,8 +649,8 @@ export default function Calendar({
                             {e.confidential && <Icon name="lock" className="size-3 shrink-0 text-[#d9376e]" />}
                             <span className="truncate">{e.label}</span>
                           </div>
-                          {h > 42 && (
-                            <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium opacity-80 tabular-nums">
+                          {h > 38 && (
+                            <div className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium opacity-75 tabular-nums">
                               <span>{e.start}–{e.end}</span>
                               {e.sub && <span className="truncate">· {e.sub}</span>}
                             </div>
@@ -681,31 +663,6 @@ export default function Calendar({
               })}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Floating Hover Preview Card */}
-      {hovered && (
-        <div className="pointer-events-none fixed right-5 bottom-5 z-40 hidden w-80 rounded-2xl border-2 border-[#0d0d0d] bg-[#fffffe] p-3.5 text-[#0d0d0d] shadow-[4px_4px_0_#0d0d0d] sm:block">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: hovered.color }} />
-              <span className="text-xs font-bold text-[#2a2a2a]/70 tabular-nums">
-                {hovered.start} – {hovered.end} น.
-              </span>
-            </div>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${TONE_BADGE[hovered.tone].cls}`}>
-              {TONE_BADGE[hovered.tone].label}
-            </span>
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-sm font-bold text-[#0d0d0d]">
-            {hovered.confidential && <Icon name="lock" className="size-3.5 shrink-0 text-[#d9376e]" />}
-            <span className="line-clamp-2">{hovered.label}</span>
-          </div>
-          {hovered.sub && <p className="mt-0.5 text-xs text-[#2a2a2a]/70">{hovered.sub}</p>}
-          {hovered.apptId && onEvent && (
-            <p className="mt-2 text-[11px] font-semibold text-[#d9376e]">คลิกที่การ์ดเพื่อดูรายละเอียด →</p>
-          )}
         </div>
       )}
 
