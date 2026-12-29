@@ -18,20 +18,20 @@ function escapeHtml(str: string) {
     .replace(/'/g, '&#39;')
 }
 
-function getStatusBadge(subject: string): { label: string; bg: string; fg: string } {
-  if (subject.includes('อนุมัติแล้ว') || subject.includes('ยืนยัน')) {
-    return { label: 'อนุมัติ / ยืนยันแล้ว', bg: '#dcfce7', fg: '#166534' }
+function getStatusBadge(subject: string): { label: string; bg: string; fg: string; accent: string } {
+  if (subject.includes('ปฏิเสธ') || subject.includes('ไม่อนุมัติ') || subject.includes('ยกเลิก')) {
+    return { label: 'แจ้งยกเลิก / ไม่อนุมัติ', bg: '#ffe4e6', fg: '#9f1239', accent: '#e11d48' }
   }
-  if (subject.includes('ปฏิเสธ') || subject.includes('ยกเลิก')) {
-    return { label: 'แจ้งยกเลิก / ไม่อนุมัติ', bg: '#ffe4e6', fg: '#9f1239' }
+  if (subject.includes('อนุมัติ') || subject.includes('ยืนยัน')) {
+    return { label: 'อนุมัติ / ยืนยันแล้ว', bg: '#dcfce7', fg: '#166534', accent: '#16a34a' }
   }
   if (subject.includes('เลื่อน') || subject.includes('เสนอ')) {
-    return { label: 'ขอเลื่อนนัด / เสนอเวลาใหม่', bg: '#fef3c7', fg: '#92400e' }
+    return { label: 'ขอเลื่อนนัด / เสนอเวลาใหม่', bg: '#fef3c7', fg: '#92400e', accent: '#d97706' }
   }
   if (subject.includes('คำขอใหม่')) {
-    return { label: 'คำขอเข้าพบใหม่', bg: '#dbeafe', fg: '#1e40af' }
+    return { label: 'คำขอเข้าพบใหม่', bg: '#dbeafe', fg: '#1e40af', accent: '#2563eb' }
   }
-  return { label: 'การแจ้งเตือนระบบ', bg: '#f1f5f9', fg: '#334155' }
+  return { label: 'การแจ้งเตือนระบบ', bg: '#f1f5f9', fg: '#334155', accent: '#0f294a' }
 }
 
 function formatGreeting(name?: string) {
@@ -40,34 +40,65 @@ function formatGreeting(name?: string) {
   return `เรียน ${hasTitle ? '' : 'คุณ'}${escapeHtml(name.trim())},`
 }
 
+function formatThaiTimestamp() {
+  return new Date().toLocaleString('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 function renderHtml(subject: string, body: string, recipientName?: string, appUrl = 'https://sp-execq.vercel.app/') {
   const safeSubject = escapeHtml(subject)
   const safeBody = escapeHtml(body).replace(/\n/g, '<br />')
   const safeUrl = escapeHtml(appUrl)
   const badge = getStatusBadge(subject)
+  const sentAt = formatThaiTimestamp()
 
   return `
-    <div style="background:#f1f5f9;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Thai',sans-serif;color:#0f172a;">
-      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,0.06);">
+    <div style="background:#eef2f6;padding:32px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Thai',sans-serif;color:#0f172a;">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #dbe2ea;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,0.06);">
         <!-- Official Institutional Header -->
-        <div style="background:#0f294a;padding:20px 28px;border-bottom:4px solid #f59e0b;">
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#fcd34d;text-transform:uppercase;">
-            อุทยานวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์
-          </div>
-          <div style="font-size:17px;font-weight:700;color:#ffffff;margin-top:4px;">
-            ระบบบริหารจัดการตารางนัดหมายผู้บริหาร (SP-ExecQ)
-          </div>
+        <div style="background:linear-gradient(135deg,#0f294a 0%,#163b6b 100%);padding:22px 28px;border-bottom:4px solid #f59e0b;">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+              <td style="vertical-align:middle;">
+                <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#fcd34d;">
+                  อุทยานวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์
+                </div>
+                <div style="font-size:17px;font-weight:700;color:#ffffff;margin-top:4px;letter-spacing:-0.01em;">
+                  ระบบบริหารจัดการตารางนัดหมายผู้บริหาร (SP-ExecQ)
+                </div>
+              </td>
+              <td style="vertical-align:middle;text-align:right;">
+                <span style="display:inline-block;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);color:#ffffff;font-size:11px;font-weight:800;letter-spacing:0.08em;padding:6px 10px;border-radius:8px;">
+                  PSU · RSP
+                </span>
+              </td>
+            </tr>
+          </table>
         </div>
 
         <!-- Body -->
-        <div style="padding:28px;">
-          <div style="margin-bottom:14px;">
-            <span style="display:inline-block;background:${badge.bg};color:${badge.fg};font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;">
-              ${badge.label}
-            </span>
-          </div>
+        <div style="padding:28px 28px 24px 28px;">
+          <!-- Status Badge & Timestamp Row -->
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom:14px;">
+            <tr>
+              <td style="vertical-align:middle;">
+                <span style="display:inline-block;background:${badge.bg};color:${badge.fg};font-size:11px;font-weight:700;padding:5px 12px;border-radius:999px;">
+                  ● ${badge.label}
+                </span>
+              </td>
+              <td style="vertical-align:middle;text-align:right;font-size:11px;color:#64748b;">
+                ${sentAt} น.
+              </td>
+            </tr>
+          </table>
 
-          <h1 style="margin:0 0 18px 0;font-size:20px;line-height:1.4;font-weight:700;color:#0f172a;">
+          <h1 style="margin:0 0 18px 0;font-size:21px;line-height:1.4;font-weight:700;color:#0f172a;">
             ${safeSubject}
           </h1>
 
@@ -75,37 +106,35 @@ function renderHtml(subject: string, body: string, recipientName?: string, appUr
             ${formatGreeting(recipientName)}
           </p>
 
-          <!-- Structured Summary Table -->
-          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #0f294a;border-radius:8px;margin-bottom:24px;">
-            <tr>
-              <td style="padding:16px 18px;">
-                <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
-                  รายละเอียดการแจ้งเตือน
-                </div>
-                <div style="font-size:14px;line-height:1.75;color:#1e293b;">
-                  ${safeBody}
-                </div>
-              </td>
-            </tr>
-          </table>
+          <!-- Clean Summary Card -->
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:26px;">
+            <div style="height:3px;background:${badge.accent};"></div>
+            <div style="padding:16px 20px;">
+              <div style="font-size:11px;font-weight:700;color:#64748b;letter-spacing:0.05em;margin-bottom:6px;">
+                รายละเอียดการแจ้งเตือน
+              </div>
+              <div style="font-size:15px;line-height:1.75;color:#0f172a;font-weight:500;">
+                ${safeBody}
+              </div>
+            </div>
+          </div>
 
-          <!-- Action Button -->
-          <div style="text-align:center;margin:24px 0 20px 0;">
-            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0f294a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 26px;border-radius:8px;">
+          <!-- Primary CTA Button -->
+          <div style="text-align:center;margin:24px 0 14px 0;">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#0f294a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;box-shadow:0 4px 12px rgba(15,41,74,0.2);">
               เข้าสู่ระบบเพื่อดูรายละเอียด / ดำเนินการ →
             </a>
           </div>
 
-          <div style="background:#f8fafc;border-radius:8px;padding:12px 14px;font-size:12px;color:#475569;line-height:1.6;">
-            หากปุ่มด้านบนใช้งานไม่ได้ กรุณาเปิดลิงก์นี้ในเบราว์เซอร์เพื่อเข้าสู่ระบบ:<br />
-            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#0f294a;font-weight:600;word-break:break-all;">${safeUrl}</a>
-          </div>
+          <p style="margin:0;text-align:center;font-size:12px;color:#64748b;line-height:1.6;">
+            หรือเปิดลิงก์โดยตรง: <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="color:#0f294a;font-weight:600;text-decoration:underline;">${safeUrl}</a>
+          </p>
         </div>
 
         <!-- Official Footer -->
-        <div style="background:#f8fafc;padding:16px 28px;border-top:1px solid #e2e8f0;font-size:11px;line-height:1.6;color:#64748b;">
-          อีเมลฉบับนี้เป็นการแจ้งเตือนอัตโนมัติจาก <strong>ระบบ SP-ExecQ</strong> อุทยานวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์<br />
-          กรุณาอย่าตอบกลับอีเมลฉบับนี้ · หากพบปัญหาการใช้งานติดต่อ support@sp-psu.ac.th
+        <div style="background:#f8fafc;padding:16px 28px;border-top:1px solid #e2e8f0;font-size:11px;line-height:1.65;color:#64748b;text-align:center;">
+          อีเมลฉบับนี้เป็นการแจ้งเตือนอัตโนมัติจาก <strong>ระบบ SP-ExecQ</strong> · อุทยานวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์<br />
+          กรุณาอย่าตอบกลับอีเมลฉบับนี้ · ติดต่อผู้ดูแลระบบ: <a href="mailto:support@sp-psu.ac.th" style="color:#0f294a;text-decoration:none;font-weight:600;">support@sp-psu.ac.th</a>
         </div>
       </div>
     </div>
