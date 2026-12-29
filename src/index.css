@@ -353,6 +353,11 @@
     @apply bg-paper font-sans text-stone-900;
   }
 
+  html[data-theme='eyecare'] body {
+    background-color: #f3efe6;
+    color: #2c2a25;
+  }
+
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
@@ -367,5 +372,78 @@
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Eye-Comfort Mode (โหมดถนอมสายตา): Warm paper & soft charcoal palette */
+@layer utilities {
+  html[data-theme='eyecare'] .bg-\[\#eff0f3\] {
+    background-color: #f3efe6 !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#fffffe\] {
+    background-color: #faf7f0 !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#fff2e8\] {
+    background-color: #f3ead8 !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#fff2e8\]\/80 {
+    background-color: rgb(243 234 216 / 0.85) !important;
+  }
+  html[data-theme='eyecare'] .bg-white {
+    background-color: #faf7f0 !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#ff8e3c\] {
+    background-color: #df8a49 !important;
+  }
+  html[data-theme='eyecare'] .hover\:bg-\[\#ff7e21\]:hover {
+    background-color: #d17a39 !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#ff8e3c\]\/15 {
+    background-color: rgb(223 138 73 / 0.16) !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#0d0d0d\] {
+    color: #2c2a25 !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#2a2a2a\] {
+    color: #46423a !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#2a2a2a\]\/70 {
+    color: rgb(70 66 58 / 0.72) !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#2a2a2a\]\/75 {
+    color: rgb(70 66 58 / 0.78) !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#2a2a2a\]\/50 {
+    color: rgb(70 66 58 / 0.56) !important;
+  }
+  html[data-theme='eyecare'] .text-\[\#d9376e\] {
+    color: #b84b6b !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#d9376e\] {
+    background-color: #b84b6b !important;
+  }
+  html[data-theme='eyecare'] .border-\[\#0d0d0d\] {
+    border-color: #6b6356 !important;
+  }
+  html[data-theme='eyecare'] .border-\[\#0d0d0d\]\/15 {
+    border-color: rgb(107 99 86 / 0.18) !important;
+  }
+  html[data-theme='eyecare'] .border-\[\#0d0d0d\]\/20 {
+    border-color: rgb(107 99 86 / 0.24) !important;
+  }
+  html[data-theme='eyecare'] .ring-\[\#0d0d0d\] {
+    --tw-ring-color: #6b6356 !important;
+  }
+  html[data-theme='eyecare'] .ring-\[\#0d0d0d\]\/20 {
+    --tw-ring-color: rgb(107 99 86 / 0.24) !important;
+  }
+  html[data-theme='eyecare'] .shadow-\[2px_2px_0_\#0d0d0d\] {
+    box-shadow: 2px 2px 0 rgba(88, 80, 68, 0.35) !important;
+  }
+  html[data-theme='eyecare'] .shadow-\[4px_4px_0_\#0d0d0d\] {
+    box-shadow: 0 8px 24px rgba(72, 64, 52, 0.12), 0 1px 3px rgba(72, 64, 52, 0.1) !important;
+  }
+  html[data-theme='eyecare'] .bg-\[\#0d0d0d\] {
+    background-color: #2f2c27 !important;
   }
 }

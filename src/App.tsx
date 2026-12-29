@@ -19,6 +19,8 @@ import { StoreProvider, useStore } from './store'
 
 type Nav = { id: string; label: string; icon: string; badge?: number }
 
+const THEME_KEY = 'sp-execq-theme'
+
 function Shell() {
   const { me, logout, deptById, emails, appointments, toast } = useStore()
   const [page, setPage] = useState('')
@@ -28,6 +30,23 @@ function Shell() {
   const [manualOpen, setManualOpen] = useState(false)
   const [notiApptId, setNotiApptId] = useState<string | null>(null)
   const [welcome, setWelcome] = useState<string | null>(null)
+  const [eyeCare, setEyeCare] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY)
+      return saved ? saved === 'eyecare' : true
+    } catch {
+      return true
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', eyeCare ? 'eyecare' : 'default')
+    try {
+      window.localStorage.setItem(THEME_KEY, eyeCare ? 'eyecare' : 'default')
+    } catch {
+      // ignore storage errors
+    }
+  }, [eyeCare])
 
   const navs: Record<Role, Nav[]> = {
     STAFF: [
@@ -120,6 +139,34 @@ function Shell() {
             <span className="text-[#0d0d0d]/20">|</span>
             <span className="font-semibold text-[#0d0d0d]">{todayLabel}</span>
           </div>
+
+          {/* Eye-Care Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => setEyeCare((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ring-1 transition sm:px-3.5 ${
+              eyeCare
+                ? 'bg-[#e7dfc8] text-[#2c2a25] ring-[#6b6356]/35 hover:bg-[#ddd3b8]'
+                : 'bg-[#fffffe] text-[#2a2a2a] ring-[#0d0d0d]/20 hover:bg-[#ff8e3c]/15'
+            }`}
+            aria-label={eyeCare ? 'ปิดโหมดถนอมสายตา' : 'เปิดโหมดถนอมสายตา'}
+            title={eyeCare ? 'กำลังใช้งานโหมดถนอมสายตา (คลิกเพื่อสลับ)' : 'สลับเป็นโหมดถนอมสายตา'}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4 shrink-0" aria-hidden>
+              {eyeCare ? (
+                <>
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </>
+              ) : (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                </>
+              )}
+            </svg>
+            <span className="hidden md:inline">{eyeCare ? 'ถนอมสายตา' : 'โหมดปกติ'}</span>
+          </button>
 
           {/* User Manual Trigger */}
           <button
