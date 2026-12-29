@@ -132,12 +132,30 @@ function useStoreValue() {
     window.setTimeout(() => setToast(null), 2600)
   }
 
+  interface EmailMeta {
+    requesterName?: string
+    departmentName?: string
+    executiveName?: string
+    appointmentWhen?: string
+    appointmentWhere?: string
+  }
+
   const makeEmails = (to: string[], subject: string, body: string): Email[] => {
     const at = new Date().toISOString()
     return to.map((t) => ({ id: uid(), to: t, subject, body, at, read: false }))
   }
 
-  const pushEmails = (newEmails: Email[]) => {
+  const resolveRequester = (requesterId: string, deptId?: string) => {
+    const reqUser = users.find((u) => u.id === requesterId)
+    const dept = departments.find((d) => d.id === (deptId || reqUser?.deptId))
+    return {
+      name: reqUser?.name || '',
+      deptName: dept?.name || '',
+      label: reqUser?.name ? `${reqUser.name}${dept?.name ? ` (${dept.name})` : ''}` : dept?.name || '',
+    }
+  }
+
+  const pushEmails = (newEmails: Email[], meta?: EmailMeta) => {
     if (!newEmails.length) return
     setEmailsState((prev) => [...newEmails, ...prev])
 
@@ -146,10 +164,10 @@ function useStoreValue() {
       .map((em) => {
         const recipient = users.find((u) => u.id === em.to)
         return recipient?.email
-          ? { to: recipient.email, subject: em.subject, body: em.body, recipientName: recipient.name, appUrl }
+          ? { to: recipient.email, subject: em.subject, body: em.body, recipientName: recipient.name, appUrl, ...meta }
           : null
       })
-      .filter((m): m is { to: string; subject: string; body: string; recipientName: string; appUrl: string } => m !== null)
+      .filter((m): m is { to: string; subject: string; body: string; recipientName: string; appUrl: string } & EmailMeta => m !== null)
 
     if (messages.length > 0) {
       fetch('/api/send-email', {
@@ -167,12 +185,12 @@ function useStoreValue() {
     history: [...a.history, { at: new Date().toISOString(), by: me?.name || 'ระบบ', action, note }],
   })
 
-  const updateAndSync = (id: string, fn: (a: Appointment) => Appointment, newEmails: Email[] = []) => {
+  const updateAndSync = (id: string, fn: (a: Appointment) => Appointment, newEmails: Email[] = [], meta?: EmailMeta) => {
     const current = appointments.find((a) => a.id === id)
     if (!current) return
     const nextAppt = fn(current)
     setAppointments((prev) => prev.map((a) => (a.id === id ? nextAppt : a)))
-    pushEmails(newEmails)
+    pushEmails(newEmails, meta)
     mutate({ type: 'UPSERT_APPOINTMENT', appointment: nextAppt, emails: newEmails })
   }
 
@@ -224,13 +242,22 @@ function useStoreValue() {
     },
 
     createRequest(data: Omit<Appointment, 'id' | 'history' | 'createdAt' | 'notes' | 'status'>, editId?: string) {
+      const req = resolveRequester(data.requesterId || me?.id || '', data.deptId || me?.deptId)
+      const execName = userById(data.execId)?.name || ''
+      const meta: EmailMeta = {
+        requesterName: req.name || me?.name || '',
+        departmentName: req.deptName,
+        executiveName: execName,
+        appointmentWhen: when(data),
+        appointmentWhere: where(data),
+      }
       const newEmails = makeEmails(
         secretaries.map((s) => s.id),
         `คำขอใหม่${data.urgency === 'URGENT' ? ' (ด่วน)' : ''}: ${data.title}`,
-        `${me?.name} ส่งคำขอเข้าพบ ${when(data)}`,
+        `${req.label || me?.name || 'ผู้จอง'} ส่งคำขอเข้าพบ ${when(data)}`,
       )
       if (editId) {
-        updateAndSync(editId, (a) => log({ ...a, ...data, status: 'PENDING', proposal: undefined }, 'แก้ไขและส่งคำขอใหม่'), newEmails)
+        updateAndSync(editId, (a) => log({ ...a, ...data, status: 'PENDING', proposal: undefined }, 'แก้ไขและส่งคำขอใหม่'), newEmails, meta)
       } else {
         const a: Appointment = {
           ...data,
@@ -241,7 +268,7 @@ function useStoreValue() {
           history: [{ at: new Date().toISOString(), by: me?.name || '', action: 'ส่งคำขอจองคิว' }],
         }
         setAppointments((p) => [...p, a])
-        pushEmails(newEmails)
+        pushEmails(newEmails, meta)
         mutate({ type: 'UPSERT_APPOINTMENT', appointment: a, emails: newEmails })
       }
       flash('ส่งคำขอเรียบร้อย สถานะ: รออนุมัติ — แจ้งเลขานุการทาง Email แล้ว')
@@ -271,38 +298,84 @@ function useStoreValue() {
     },
 
     approve(a: Appointment) {
-      const newEmails = makeEmails([a.requesterId, a.execId], `อนุมัติคำขอ: ${a.title}`, `นัดหมาย ${when(a)} ได้รับการอนุมัติแล้ว`)
-      updateAndSync(a.id, (x) => log({ ...x, status: 'APPROVED', execReschedule: undefined }, 'อนุมัติคำขอ'), newEmails)
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+        appointmentWhere: where(a),
+      }
+      const newEmails = makeEmails(
+        [a.requesterId, a.execId],
+        `อนุมัติคำขอ: ${a.title}`,
+        `นัดหมาย ${when(a)}${req.label ? ` · ผู้ขอเข้าพบ: ${req.label}` : ''} ได้รับการอนุมัติแล้ว`,
+      )
+      updateAndSync(a.id, (x) => log({ ...x, status: 'APPROVED', execReschedule: undefined }, 'อนุมัติคำขอ'), newEmails, meta)
       flash('อนุมัติแล้ว และแจ้งผู้จองทาง Email')
     },
     reject(a: Appointment, reason: string) {
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+      }
       const newEmails = makeEmails([a.requesterId], `ปฏิเสธคำขอ: ${a.title}`, `เหตุผล: ${reason}`)
-      updateAndSync(a.id, (x) => log({ ...x, status: 'REJECTED', reason }, 'ปฏิเสธคำขอ', reason), newEmails)
+      updateAndSync(a.id, (x) => log({ ...x, status: 'REJECTED', reason }, 'ปฏิเสธคำขอ', reason), newEmails, meta)
       flash('ปฏิเสธคำขอแล้ว และแจ้งผู้จองทาง Email')
     },
     propose(a: Appointment, p: Proposal) {
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(p),
+        appointmentWhere: where(p),
+      }
       const detail = `${when(p)} · ${where(p)}${p.note ? ` — ${p.note}` : ''}`
       const newEmails = makeEmails(
         [a.requesterId],
         `เสนอวันเวลาและสถานที่ใหม่: ${a.title}`,
         `เสนอเป็น ${when(p)} สถานที่: ${where(p)}${p.note ? ` หมายเหตุ: ${p.note}` : ''}`,
       )
-      updateAndSync(a.id, (x) => log({ ...x, status: 'RESCHEDULE', proposal: p, execReschedule: undefined }, 'เสนอวันเวลาและสถานที่ใหม่', detail), newEmails)
+      updateAndSync(a.id, (x) => log({ ...x, status: 'RESCHEDULE', proposal: p, execReschedule: undefined }, 'เสนอวันเวลาและสถานที่ใหม่', detail), newEmails, meta)
       flash('ส่งข้อเสนอวันเวลาและสถานที่ใหม่ให้ผู้จองแล้ว')
     },
     cancel(a: Appointment, reason: string) {
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+      }
       const to = [a.requesterId, a.execId, ...secretaries.map((s) => s.id)].filter((x) => x !== me?.id)
-      const newEmails = makeEmails(to, `ยกเลิกนัดหมาย: ${a.title}`, `นัดหมาย ${when(a)} ถูกยกเลิก เหตุผล: ${reason}`)
-      updateAndSync(a.id, (x) => log({ ...x, status: 'CANCELLED', reason }, 'ยกเลิกนัดหมาย', reason), newEmails)
+      const newEmails = makeEmails(
+        to,
+        `ยกเลิกนัดหมาย: ${a.title}`,
+        `นัดหมาย ${when(a)}${req.label ? ` · ผู้ขอเข้าพบ: ${req.label}` : ''} ถูกยกเลิก เหตุผล: ${reason}`,
+      )
+      updateAndSync(a.id, (x) => log({ ...x, status: 'CANCELLED', reason }, 'ยกเลิกนัดหมาย', reason), newEmails, meta)
       flash('ยกเลิกนัดหมายแล้ว ช่วงเวลาในปฏิทินถูกปล่อยว่าง')
     },
     acceptProposal(a: Appointment) {
       if (!a.proposal) return
       const p = a.proposal
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(p),
+        appointmentWhere: where(p),
+      }
       const newEmails = makeEmails(
         [a.execId, ...secretaries.map((s) => s.id)],
         `ยืนยันวันเวลาและสถานที่ใหม่: ${a.title}`,
-        `ผู้จองยืนยัน ${when(p)} สถานที่: ${where(p)}`,
+        `ผู้จอง${req.label ? ` (${req.label})` : ''} ยืนยัน ${when(p)} สถานที่: ${where(p)}`,
       )
       updateAndSync(
         a.id,
@@ -322,23 +395,54 @@ function useStoreValue() {
             `${when(p)} · ${where(p)}`,
           ),
         newEmails,
+        meta,
       )
       flash('ยืนยันวันเวลาและสถานที่ใหม่แล้ว')
     },
     declineProposal(a: Appointment, reason: string) {
-      const newEmails = makeEmails(secretaries.map((s) => s.id), `ไม่ยอมรับวันเวลาและสถานที่ใหม่: ${a.title}`, reason)
-      updateAndSync(a.id, (x) => log({ ...x, status: 'CANCELLED', proposal: undefined, reason }, 'ผู้จองไม่ยอมรับข้อเสนอใหม่', reason), newEmails)
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+      }
+      const newEmails = makeEmails(
+        secretaries.map((s) => s.id),
+        `ไม่ยอมรับวันเวลาและสถานที่ใหม่: ${a.title}`,
+        `${req.label ? `${req.label} ไม่ยอมรับข้อเสนอใหม่ · ` : ''}เหตุผล: ${reason}`,
+      )
+      updateAndSync(a.id, (x) => log({ ...x, status: 'CANCELLED', proposal: undefined, reason }, 'ผู้จองไม่ยอมรับข้อเสนอใหม่', reason), newEmails, meta)
       flash('แจ้งไม่ยอมรับข้อเสนอใหม่แล้ว')
     },
     execRequestReschedule(a: Appointment, reason: string) {
-      const newEmails = makeEmails(secretaries.map((s) => s.id), `ผู้บริหารขอเลื่อนนัด: ${a.title}`, reason)
-      updateAndSync(a.id, (x) => log({ ...x, execReschedule: { reason, at: new Date().toISOString() } }, 'ผู้บริหารขอเลื่อนนัด', reason), newEmails)
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const meta: EmailMeta = {
+        requesterName: req.name,
+        departmentName: req.deptName,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+      }
+      const newEmails = makeEmails(
+        secretaries.map((s) => s.id),
+        `ผู้บริหารขอเลื่อนนัด: ${a.title}`,
+        `${req.label ? `ผู้จอง: ${req.label} · ` : ''}${reason}`,
+      )
+      updateAndSync(a.id, (x) => log({ ...x, execReschedule: { reason, at: new Date().toISOString() } }, 'ผู้บริหารขอเลื่อนนัด', reason), newEmails, meta)
       flash('แจ้งขอเลื่อนนัดถึงเลขานุการแล้ว')
     },
     addNote(a: Appointment, text: string) {
-      const senderLabel = me?.role === 'EXECUTIVE' ? 'ผู้บริหาร' : `ผู้จอง (${me?.name || ''})`
+      const req = resolveRequester(a.requesterId, a.deptId)
+      const senderDept = me?.deptId ? deptById(me.deptId)?.name : ''
+      const senderLabel = me?.role === 'EXECUTIVE' ? 'ผู้บริหาร' : `ผู้จอง (${me?.name || ''}${senderDept ? ` · ${senderDept}` : ''})`
+      const meta: EmailMeta = {
+        requesterName: req.name || me?.name || '',
+        departmentName: req.deptName || senderDept,
+        executiveName: userById(a.execId)?.name || '',
+        appointmentWhen: when(a),
+      }
       const newEmails = makeEmails(secretaries.map((s) => s.id), `ข้อความจาก${senderLabel}: ${a.title}`, text)
-      updateAndSync(a.id, (x) => ({ ...x, notes: [...x.notes, { at: new Date().toISOString(), by: me?.name || '', text }] }), newEmails)
+      updateAndSync(a.id, (x) => ({ ...x, notes: [...x.notes, { at: new Date().toISOString(), by: me?.name || '', text }] }), newEmails, meta)
       flash('ส่งข้อความถึงเลขานุการแล้ว')
     },
     sendDailySummary(execId: string, count: number) {
