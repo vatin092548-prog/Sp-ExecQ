@@ -141,14 +141,15 @@ function useStoreValue() {
     if (!newEmails.length) return
     setEmailsState((prev) => [...newEmails, ...prev])
 
+    const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://sp-execq.vercel.app'
     const messages = newEmails
       .map((em) => {
         const recipient = users.find((u) => u.id === em.to)
         return recipient?.email
-          ? { to: recipient.email, subject: em.subject, body: em.body, recipientName: recipient.name }
+          ? { to: recipient.email, subject: em.subject, body: em.body, recipientName: recipient.name, appUrl }
           : null
       })
-      .filter((m): m is { to: string; subject: string; body: string; recipientName: string } => m !== null)
+      .filter((m): m is { to: string; subject: string; body: string; recipientName: string; appUrl: string } => m !== null)
 
     if (messages.length > 0) {
       fetch('/api/send-email', {
