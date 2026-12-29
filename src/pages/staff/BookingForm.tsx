@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { LOCATION_LABEL, fromKey, overlaps, thaiDate, toMin, todayKey, type Appointment, type LocationType } from '../../data'
+import { LOCATION_LABEL, overlaps, resolveWorkHours, routineAppliesToDate, thaiDate, toMin, todayKey, type Appointment, type LocationType } from '../../data'
 import { useStore } from '../../store'
 import { Button, Field, Icon, Input, Select, Textarea } from '../../components/ui'
 
@@ -30,11 +30,13 @@ export default function BookingForm({ initial, editing, onDone }: { initial?: Pa
     const out: string[] = []
     if (toMin(f.end) <= toMin(f.start)) out.push('เวลาสิ้นสุดต้องหลังเวลาเริ่มต้น')
     if (f.date < todayKey()) out.push('ไม่สามารถจองวันที่ผ่านมาแล้ว')
-    const wh = workHours[f.execId]
-    if (wh && (toMin(f.start) < toMin(wh.start) || toMin(f.end) > toMin(wh.end))) out.push(`อยู่นอกเวลาทำการของผู้บริหาร (${wh.start}–${wh.end} น.)`)
+    const wh = resolveWorkHours(workHours[f.execId], f.date)
+    if (toMin(f.start) < toMin(wh.start) || toMin(f.end) > toMin(wh.end)) out.push(`อยู่นอกเวลาทำการของผู้บริหาร (${wh.start}–${wh.end} น.)`)
+    if (wh.lunchStart && wh.lunchEnd && toMin(f.start) < toMin(wh.lunchEnd) && toMin(f.end) > toMin(wh.lunchStart)) {
+      out.push(`ตรงกับเวลาพักกลางวัน (${wh.lunchStart}–${wh.lunchEnd} น.)`)
+    }
     const clash = appointments.some((a) => a.id !== editing?.id && a.execId === f.execId && (a.status === 'APPROVED' || a.status === 'PENDING') && overlaps(a, f))
-    const wd = ((fromKey(f.date).getDay() + 6) % 7) + 1
-    const routineClash = routines.some((r) => r.execId === f.execId && r.weekday === wd && overlaps({ ...r, date: f.date }, f))
+    const routineClash = routines.some((r) => r.execId === f.execId && routineAppliesToDate(r, f.date) && overlaps({ ...r, date: f.date }, f))
     if (clash || routineClash) out.push('ช่วงเวลานี้ผู้บริหารไม่ว่าง กรุณาตรวจสอบปฏิทิน')
     return out
   }, [f, appointments, routines, workHours, editing])

@@ -4,7 +4,7 @@ import Calendar from '../../components/Calendar'
 import EntryForm from '../../components/EntryForm'
 import { SpatialDial } from '../../components/SpatialDial'
 import { Button, Card, DeptDot, Field, Icon, Modal, Textarea } from '../../components/ui'
-import { LOCATION_LABEL, thaiDate, toMin, todayKey, type Appointment } from '../../data'
+import { LOCATION_LABEL, resolveWorkHours, thaiDate, toMin, todayKey, type Appointment } from '../../data'
 import { useStore } from '../../store'
 
 export default function ExecHome() {
@@ -20,8 +20,9 @@ export default function ExecHome() {
   const today = mine.filter((a) => a.date === todayKey() && a.status === 'APPROVED').sort((a, b) => toMin(a.start) - toMin(b.start))
   const open = appointments.find((a) => a.id === openId) || null
 
-  const wh = workHours[me.id] || { start: '08:30', end: '16:30' }
-  const totalWorkMin = Math.max(60, toMin(wh.end) - toMin(wh.start))
+  const wh = resolveWorkHours(workHours[me.id], todayKey())
+  const lunchMin = wh.lunchStart && wh.lunchEnd ? Math.max(0, toMin(wh.lunchEnd) - toMin(wh.lunchStart)) : 0
+  const totalWorkMin = Math.max(60, toMin(wh.end) - toMin(wh.start) - lunchMin)
   const bookedMin = today.reduce((acc, a) => acc + Math.max(0, toMin(a.end) - toMin(a.start)), 0)
   const utilPct = Math.min(100, Math.round((bookedMin / totalWorkMin) * 100))
   const bookedHrs = (bookedMin / 60).toFixed(1).replace(/\.0$/, '')

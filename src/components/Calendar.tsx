@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { addDays, fromKey, pad, startOfWeek, toKey, toMin, todayKey, type Appointment, type User } from '../data'
+import { addDays, fromKey, pad, resolveWorkHours, routineAppliesToDate, startOfWeek, toKey, toMin, todayKey, type Appointment, type Routine, type User, type WorkHoursRange } from '../data'
 import { useStore } from '../store'
 import { Icon, Segmented } from './ui'
 
@@ -56,11 +56,12 @@ export function useCalendarEvents(execId: string, viewer: User) {
   }, [appointments, execId, viewer, deptById, routines])
 }
 
-function expandRoutines(execId: string, dates: string[], routines: { execId: string; weekday: number; start: string; end: string; title: string; id: string }[]): CalEvent[] {
+function expandRoutines(execId: string, dates: string[], routines: Routine[]): CalEvent[] {
   const out: CalEvent[] = []
   dates.forEach((k) => {
-    const wd = ((fromKey(k).getDay() + 6) % 7) + 1
-    routines.filter((r) => r.execId === execId && r.weekday === wd).forEach((r) => out.push({ id: `${r.id}-${k}`, date: k, start: r.start, end: r.end, label: r.title, sub: 'ประชุมประจำ', color: '#0f766e', tone: 'routine' }))
+    routines
+      .filter((r) => r.execId === execId && routineAppliesToDate(r, k))
+      .forEach((r) => out.push({ id: `${r.id}-${k}`, date: k, start: r.start, end: r.end, label: r.title, sub: 'ประชุมประจำ', color: '#0f766e', tone: 'routine' }))
   })
   return out
 }
@@ -125,14 +126,17 @@ function eventStyle(e: CalEvent): CSSProperties {
   }
 }
 
-function getFreeSlots(dayEvents: CalEvent[], whStart: string, whEnd: string) {
-  const startH = Math.ceil(toMin(whStart) / 60)
-  const endH = Math.floor(toMin(whEnd) / 60)
+function getFreeSlots(dayEvents: CalEvent[], wh: WorkHoursRange) {
+  const startH = Math.ceil(toMin(wh.start) / 60)
+  const endH = Math.floor(toMin(wh.end) / 60)
+  const lunchS = wh.lunchStart && wh.lunchEnd ? toMin(wh.lunchStart) : null
+  const lunchE = wh.lunchStart && wh.lunchEnd ? toMin(wh.lunchEnd) : null
   const slots: string[] = []
   for (let h = startH; h < endH; h++) {
     const sMin = h * 60
     const eMin = (h + 1) * 60
-    const busy = dayEvents.some((ev) => toMin(ev.start) < eMin && toMin(ev.end) > sMin)
+    const inLunch = lunchS !== null && lunchE !== null && lunchS < eMin && lunchE > sMin
+    const busy = inLunch || dayEvents.some((ev) => toMin(ev.start) < eMin && toMin(ev.end) > sMin)
     if (!busy) slots.push(`${pad(h)}:00`)
   }
   return slots
@@ -179,7 +183,9 @@ export default function Calendar({
   }, [])
 
   const events = useCalendarEvents(execId, viewer)
-  const wh = workHours[execId] || { start: '08:30', end: '16:30' }
+  const execWh = workHours[execId]
+  const activeKey = toKey(cursor)
+  const activeWh = resolveWorkHours(execWh, activeKey)
 
   const days = useMemo(() => {
     if (view === 'day') return [toKey(cursor)]
@@ -215,12 +221,11 @@ export default function Calendar({
   }
 
   // Free slots for the active cursor day (or next weekday if weekend) for Slot-First quick booking
-  const activeKey = toKey(cursor)
   const activeIsWeekend = [0, 6].includes(cursor.getDay())
   const activeDayEvents = useMemo(() => all.filter((e) => e.date === activeKey), [all, activeKey])
   const quickFreeSlots = useMemo(
-    () => (activeIsWeekend ? [] : getFreeSlots(activeDayEvents, wh.start, wh.end)),
-    [activeIsWeekend, activeDayEvents, wh.start, wh.end],
+    () => (activeIsWeekend ? [] : getFreeSlots(activeDayEvents, activeWh)),
+    [activeIsWeekend, activeDayEvents, activeWh],
   )
 
   const nowTop = ((nowMin - H_START * 60) / 60) * HOUR_PX
@@ -393,7 +398,8 @@ export default function Calendar({
             const d = fromKey(k)
             const weekend = [0, 6].includes(d.getDay())
             const dayEvs = all.filter((e) => e.date === k).sort((a, b) => toMin(a.start) - toMin(b.start))
-            const freeSlots = weekend ? [] : getFreeSlots(dayEvs, wh.start, wh.end)
+            const dayWh = resolveWorkHours(execWh, k)
+            const freeSlots = weekend ? [] : getFreeSlots(dayEvs, dayWh)
             const isToday = k === todayKey()
             return (
               <div key={k} className={`grid gap-4 p-4 sm:grid-cols-[200px_1fr] ${weekend ? 'bg-[#f7f7f9]/80' : ''}`}>
@@ -593,11 +599,23 @@ export default function Calendar({
               {days.map((k) => {
                 const weekend = [0, 6].includes(fromKey(k).getDay())
                 const isToday = k === todayKey()
-                const whTop = ((toMin(wh.start) - H_START * 60) / 60) * HOUR_PX
-                const whH = ((toMin(wh.end) - toMin(wh.start)) / 60) * HOUR_PX
+                const dayWh = resolveWorkHours(execWh, k)
+                const whTop = ((toMin(dayWh.start) - H_START * 60) / 60) * HOUR_PX
+                const whH = ((toMin(dayWh.end) - toMin(dayWh.start)) / 60) * HOUR_PX
+                const hasLunch = !weekend && Boolean(dayWh.lunchStart && dayWh.lunchEnd && toMin(dayWh.lunchEnd) > toMin(dayWh.lunchStart))
+                const lunchTop = hasLunch ? ((toMin(dayWh.lunchStart!) - H_START * 60) / 60) * HOUR_PX : 0
+                const lunchH = hasLunch ? ((toMin(dayWh.lunchEnd!) - toMin(dayWh.lunchStart!)) / 60) * HOUR_PX : 0
                 return (
                   <div key={k} className={`relative flex-1 border-l border-[#0d0d0d]/10 ${weekend ? 'bg-[#eff0f3]/90' : 'bg-[#eff0f3]/55'}`}>
                     {!weekend && <div className="absolute inset-x-0 bg-[#fffffe]" style={{ top: whTop, height: whH }} />}
+                    {hasLunch && (
+                      <div
+                        className="pointer-events-none absolute inset-x-0 flex items-center justify-center border-y border-dashed border-amber-400/50 bg-amber-50/70 text-[10px] font-semibold text-amber-800/75"
+                        style={{ top: lunchTop, height: lunchH }}
+                      >
+                        พักกลางวัน {dayWh.lunchStart}–{dayWh.lunchEnd}
+                      </div>
+                    )}
                     {Array.from({ length: H_END - H_START }, (_, i) => (
                       <div
                         key={i}

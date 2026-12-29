@@ -80,10 +80,42 @@ export interface Routine {
   start: string
   end: string
   title: string
+  month?: string // 'YYYY-MM' or undefined/'ALL' for every month
 }
-export interface WorkHours {
+export interface WorkHoursRange {
   start: string
   end: string
+  lunchStart?: string
+  lunchEnd?: string
+}
+export interface WorkHours extends WorkHoursRange {
+  monthly?: Record<string, WorkHoursRange>
+}
+
+export function resolveWorkHours(wh: WorkHours | undefined, dateKey: string): WorkHoursRange {
+  const base: WorkHoursRange = {
+    start: wh?.start || '08:30',
+    end: wh?.end || '16:30',
+    lunchStart: wh?.lunchStart,
+    lunchEnd: wh?.lunchEnd,
+  }
+  const ym = dateKey.slice(0, 7)
+  const override = wh?.monthly?.[ym]
+  return override ? { ...override } : base
+}
+
+export function routineAppliesToDate(r: Routine, dateKey: string): boolean {
+  const wd = ((fromKey(dateKey).getDay() + 6) % 7) + 1
+  if (r.weekday !== wd) return false
+  if (!r.month || r.month === 'ALL') return true
+  return r.month === dateKey.slice(0, 7)
+}
+
+export function formatMonthLabel(ym?: string, short = false): string {
+  if (!ym || ym === 'ALL') return 'ทุกเดือน'
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m) return ym
+  return new Date(y, m - 1, 1).toLocaleDateString('th-TH', { month: short ? 'short' : 'long', year: 'numeric' })
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

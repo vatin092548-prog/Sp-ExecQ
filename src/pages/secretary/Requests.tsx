@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Card, DeptDot, Empty, Field, Icon, Input, Modal, PageHeader, Segmented, Select, StatusBadge, Textarea, UrgentBadge } from '../../components/ui'
-import { LOCATION_LABEL, overlaps, thaiDate, toMin, type Appointment, type LocationType } from '../../data'
+import { LOCATION_LABEL, overlaps, routineAppliesToDate, thaiDate, toMin, type Appointment, type LocationType } from '../../data'
 import { useStore } from '../../store'
 
 type Tab = 'TODO' | 'PENDING' | 'RESCHEDULE' | 'APPROVED' | 'ALL'
@@ -38,9 +38,8 @@ export default function Requests() {
   }, [list, selectedId])
 
   const conflictsOf = (a: Appointment) => {
-    const wd = ((new Date(a.date + 'T00:00').getDay() + 6) % 7) + 1
     const c = appointments.filter((x) => x.id !== a.id && x.execId === a.execId && x.status === 'APPROVED' && overlaps(x, a)).map((x) => x.title)
-    routines.filter((r) => r.execId === a.execId && r.weekday === wd && overlaps({ ...r, date: a.date }, a)).forEach((r) => c.push(r.title))
+    routines.filter((r) => r.execId === a.execId && routineAppliesToDate(r, a.date) && overlaps({ ...r, date: a.date }, a)).forEach((r) => c.push(r.title))
     return c
   }
 
@@ -306,12 +305,11 @@ export default function Requests() {
 
 function ExecDay({ a, conflicts }: { a: Appointment; conflicts: string[] }) {
   const { appointments, routines, userById } = useStore()
-  const wd = ((new Date(a.date + 'T00:00').getDay() + 6) % 7) + 1
   const items = [
     ...appointments
       .filter((x) => x.execId === a.execId && x.date === a.date && x.id !== a.id && (x.status === 'APPROVED' || x.status === 'PENDING'))
       .map((x) => ({ s: x.start, e: x.end, t: x.title, p: x.status === 'PENDING' })),
-    ...routines.filter((r) => r.execId === a.execId && r.weekday === wd).map((r) => ({ s: r.start, e: r.end, t: r.title, p: false })),
+    ...routines.filter((r) => r.execId === a.execId && routineAppliesToDate(r, a.date)).map((r) => ({ s: r.start, e: r.end, t: r.title, p: false })),
   ].sort((x, y) => toMin(x.s) - toMin(y.s))
   return (
     <section className="mt-4 rounded-xl border border-[#0d0d0d]/15 bg-[#eff0f3] p-4">
