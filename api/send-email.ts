@@ -125,7 +125,7 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
   const safeUrl = escapeHtml(appUrl)
   const publicBase = resolvePublicBaseUrl(appUrl)
   const southLogoUrl = escapeHtml(`${publicBase}/logo_south.png`)
-  const psuLogoUrl = escapeHtml(`${publicBase}/psu1.webp`)
+  const psuLogoUrl = escapeHtml(`${publicBase}/psu1.png`)
   const badge = getStatusBadge(subject)
   const sentAt = formatThaiTimestamp()
 
@@ -186,7 +186,7 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
                   อุทยานวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์
                 </div>
                 <div style="font-size:18px;font-weight:700;color:#ffffff;margin-top:4px;letter-spacing:-0.01em;line-height:1.35;">
-                  ระบบบริหารจัดการตารางนัดหมายผู้บริหาร (SP-ExecQ)
+                  ระบบตารางนัดหมายผู้บริหาร (SP-ExecQ)
                 </div>
               </td>
               <td style="vertical-align:middle;text-align:right;padding-left:14px;">
@@ -255,11 +255,11 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
         </div>
 
         <!-- Institutional Footer with PSU Logo -->
-        <div style="background:#f8fafc;padding:16px 26px;border-top:1px solid #e2e8f0;">
+        <div style="background:#f8fafc;padding:18px 26px;border-top:1px solid #e2e8f0;">
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
             <tr>
-              <td style="vertical-align:middle;width:155px;padding-right:16px;">
-                <img src="${psuLogoUrl}" alt="Prince of Songkla University" height="34" style="display:block;height:34px;width:auto;max-width:150px;object-fit:contain;" />
+              <td style="vertical-align:middle;width:140px;padding-right:16px;">
+                <img src="${psuLogoUrl}" alt="Prince of Songkla University" height="46" style="display:block;height:46px;width:auto;max-width:140px;object-fit:contain;" />
               </td>
               <td style="vertical-align:middle;border-left:1px solid #cbd5e1;padding-left:16px;font-size:11px;line-height:1.6;color:#64748b;">
                 อีเมลฉบับนี้เป็นการแจ้งเตือนอัตโนมัติจาก <strong style="color:#334155;">ระบบ SP-ExecQ</strong> มหาวิทยาลัยสงขลานครินทร์<br />
