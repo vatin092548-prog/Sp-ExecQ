@@ -6,8 +6,24 @@ import { LOCATION_LABEL, STATUS_LABEL, addDays, thaiDate, toKey, toMin, type App
 import { useStore } from '../../store'
 
 type ViewMode = 'ALL' | 'ANALYTICS' | 'TABLE'
+type PeriodMode = 'TODAY' | '7D' | 'MONTH' | 'YEAR' | 'CUSTOM'
 type UrgencyFilter = '' | 'URGENT' | 'NORMAL'
 type SortOrder = 'DATE_DESC' | 'DATE_ASC' | 'URGENT_FIRST'
+
+const THAI_FULL_MONTHS = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม',
+]
 
 const STATUS_ORDER: Status[] = ['APPROVED', 'PENDING', 'RESCHEDULE', 'REJECTED', 'CANCELLED']
 const STATUS_COLORS: Record<Status, string> = {
@@ -36,9 +52,13 @@ function diffDays(from: string, to: string) {
 
 export default function Reports() {
   const { appointments, departments, executives, categories, userById, deptById, catById } = useStore()
-  const defaultFrom = toKey(addDays(new Date(), -30))
-  const defaultTo = toKey(addDays(new Date(), 30))
+  const now = new Date()
+  const defaultFrom = toKey(addDays(now, -30))
+  const defaultTo = toKey(addDays(now, 30))
 
+  const [periodMode, setPeriodMode] = useState<PeriodMode>('CUSTOM')
+  const [selMonth, setSelMonth] = useState<number>(now.getMonth())
+  const [selYear, setSelYear] = useState<number>(now.getFullYear())
   const [from, setFrom] = useState(defaultFrom)
   const [to, setTo] = useState(defaultTo)
   const [execId, setExecId] = useState('')
@@ -50,25 +70,54 @@ export default function Reports() {
   const [view, setView] = useState<ViewMode>('ALL')
   const [openId, setOpenId] = useState<string | null>(null)
 
-  const presets = useMemo(() => {
-    const now = new Date()
-    const y = now.getFullYear()
-    const m = now.getMonth()
-    const today = toKey(now)
-    return [
-      { id: 'today', label: 'วันนี้', from: today, to: today },
-      { id: '7d', label: '7 วันล่าสุด', from: toKey(addDays(now, -7)), to: today },
-      { id: '30d', label: '30 วันล่าสุด', from: toKey(addDays(now, -30)), to: today },
-      { id: 'month', label: 'เดือนนี้', from: toKey(new Date(y, m, 1)), to: toKey(new Date(y, m + 1, 0)) },
-      { id: 'prevMonth', label: 'เดือนที่แล้ว', from: toKey(new Date(y, m - 1, 1)), to: toKey(new Date(y, m, 0)) },
-      { id: 'year', label: 'ปีนี้', from: toKey(new Date(y, 0, 1)), to: toKey(new Date(y, 11, 31)) },
-      { id: 'default', label: '±30 วัน', from: defaultFrom, to: defaultTo },
-    ]
-  }, [defaultFrom, defaultTo])
+  const yearOptions = useMemo(() => {
+    const curY = new Date().getFullYear()
+    const set = new Set<number>([curY - 1, curY, curY + 1])
+    for (const a of appointments) {
+      const y = Number(a.date.slice(0, 4))
+      if (y > 2000) set.add(y)
+    }
+    return Array.from(set).sort((a, b) => b - a)
+  }, [appointments])
 
-  const hasActiveFilters = Boolean(execId || deptId || urgencyFilter || statusFilter || q.trim() || from !== defaultFrom || to !== defaultTo)
+  const selectPeriod = (mode: PeriodMode, month = selMonth, year = selYear) => {
+    setPeriodMode(mode)
+    const today = new Date()
+    if (mode === 'TODAY') {
+      const k = toKey(today)
+      setFrom(k)
+      setTo(k)
+    } else if (mode === '7D') {
+      setFrom(toKey(addDays(today, -6)))
+      setTo(toKey(today))
+    } else if (mode === 'MONTH') {
+      setFrom(toKey(new Date(year, month, 1)))
+      setTo(toKey(new Date(year, month + 1, 0)))
+    } else if (mode === 'YEAR') {
+      setFrom(toKey(new Date(year, 0, 1)))
+      setTo(toKey(new Date(year, 11, 31)))
+    } else {
+      setFrom(defaultFrom)
+      setTo(defaultTo)
+    }
+  }
+
+  const handleMonthChange = (month: number) => {
+    setSelMonth(month)
+    selectPeriod('MONTH', month, selYear)
+  }
+
+  const handleYearChange = (year: number) => {
+    setSelYear(year)
+    selectPeriod(periodMode === 'YEAR' ? 'YEAR' : 'MONTH', selMonth, year)
+  }
+
+  const hasActiveFilters = Boolean(
+    execId || deptId || urgencyFilter || statusFilter || q.trim() || periodMode !== 'CUSTOM' || from !== defaultFrom || to !== defaultTo,
+  )
 
   const resetFilters = () => {
+    setPeriodMode('CUSTOM')
     setFrom(defaultFrom)
     setTo(defaultTo)
     setExecId('')
@@ -312,33 +361,24 @@ export default function Reports() {
       />
 
       {/* Smart Filter Bar */}
-      <Card className="space-y-3.5 p-4 sm:p-5 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-[#2a2a2a]/70">
+      <Card className="space-y-4 p-4 sm:p-5 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2a2a2a]/75">
               <Icon name="calendar" className="size-3.5" />
-              ช่วงเวลาด่วน:
+              ช่วงเวลา:
             </span>
-            {presets.map((p) => {
-              const active = from === p.from && to === p.to
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setFrom(p.from)
-                    setTo(p.to)
-                  }}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-[#0d0d0d] text-[#ff8e3c] shadow-sm'
-                      : 'border border-[#0d0d0d]/15 bg-[#eff0f3] text-[#0d0d0d] hover:border-[#0d0d0d]/40 hover:bg-[#fff2e8]'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              )
-            })}
+            <Segmented
+              value={periodMode}
+              onChange={(m) => selectPeriod(m)}
+              options={[
+                { value: 'TODAY', label: 'วันนี้' },
+                { value: '7D', label: '7 วัน' },
+                { value: 'MONTH', label: 'รายเดือน' },
+                { value: 'YEAR', label: 'รายปี' },
+                { value: 'CUSTOM', label: 'กำหนดเอง' },
+              ]}
+            />
           </div>
 
           {hasActiveFilters && (
@@ -354,12 +394,59 @@ export default function Reports() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label="ตั้งแต่วันที่">
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </Field>
-          <Field label="ถึงวันที่">
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </Field>
+          {periodMode === 'MONTH' ? (
+            <>
+              <Field label="เลือกเดือน">
+                <Select value={selMonth} onChange={(e) => handleMonthChange(Number(e.target.value))}>
+                  {THAI_FULL_MONTHS.map((name, idx) => (
+                    <option key={name} value={idx}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="ปี พ.ศ.">
+                <Select value={selYear} onChange={(e) => handleYearChange(Number(e.target.value))}>
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y + 543}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </>
+          ) : periodMode === 'YEAR' ? (
+            <div className="sm:col-span-2">
+              <Field label="เลือกปี พ.ศ.">
+                <Select value={selYear} onChange={(e) => handleYearChange(Number(e.target.value))}>
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      ปี {y + 543} ({y})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : periodMode === 'CUSTOM' ? (
+            <>
+              <Field label="ตั้งแต่วันที่">
+                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </Field>
+              <Field label="ถึงวันที่">
+                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </Field>
+            </>
+          ) : (
+            <div className="sm:col-span-2">
+              <Field label="ช่วงวันที่แสดงผล">
+                <div className="flex h-[38px] items-center gap-2 rounded-lg border border-[#0d0d0d]/15 bg-[#eff0f3]/70 px-3 text-xs font-semibold text-[#0d0d0d]">
+                  <Icon name="calendar" className="size-3.5 text-[#2a2a2a]/60" />
+                  <span>{from === to ? thaiDate(from) : `${thaiDate(from)} – ${thaiDate(to)}`}</span>
+                </div>
+              </Field>
+            </div>
+          )}
+
           <Field label="ผู้บริหาร">
             <Select value={execId} onChange={(e) => setExecId(e.target.value)}>
               <option value="">ทุกท่าน</option>
