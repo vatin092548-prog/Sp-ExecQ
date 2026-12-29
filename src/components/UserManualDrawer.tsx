@@ -277,59 +277,77 @@ export default function UserManualDrawer({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="คู่มือการใช้งานระบบ">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="คู่มือการใช้งานระบบ"
+    >
       {/* Backdrop */}
-      <div className="fixed inset-0 bg-[#0d0d0d]/40 backdrop-blur-xs transition-opacity" onClick={onClose} />
+      <div className="fixed inset-0 bg-[#0d0d0d]/50 backdrop-blur-xs transition-opacity" onClick={onClose} />
 
-      {/* Drawer Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-2xl animate-[drawer-in_0.3s_cubic-bezier(0.16,1,0.3,1)] flex-col border-l-2 border-[#0d0d0d] bg-[#f7f7f9] text-[#0d0d0d] shadow-2xl">
+      {/* Large Centered Modal Panel */}
+      <section className="relative z-10 flex h-full max-h-[92vh] w-full max-w-6xl animate-[modal-in_0.25s_cubic-bezier(0.16,1,0.3,1)] flex-col overflow-hidden rounded-2xl border-2 border-[#0d0d0d] bg-[#f7f7f9] text-[#0d0d0d] shadow-[6px_6px_0_#0d0d0d] sm:rounded-3xl sm:shadow-[8px_8px_0_#0d0d0d]">
         {/* Header */}
-        <header className="border-b border-[#0d0d0d]/10 bg-[#fffffe] px-6 pt-5 pb-4">
-          <div className="flex items-start justify-between gap-4">
+        <header className="flex flex-col gap-3 border-b border-[#0d0d0d]/10 bg-[#fffffe] px-4 py-3.5 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d] sm:size-11">
                 <Icon name="book" className="size-5" />
               </div>
               <div>
                 <p className="text-[11px] font-bold tracking-[0.14em] text-[#d9376e] uppercase">SP-ExecQ · User Guide</p>
-                <h2 className="text-xl font-bold tracking-tight text-[#0d0d0d]">คู่มือการใช้งานระบบ</h2>
+                <h2 className="text-lg font-bold tracking-tight text-[#0d0d0d] sm:text-xl">คู่มือการใช้งานระบบ</h2>
               </div>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[#0d0d0d]/10 bg-[#f7f7f9] p-2 text-[#2a2a2a] transition hover:border-[#0d0d0d]/30 hover:bg-[#eff0f3]"
+              className="rounded-xl border border-[#0d0d0d]/10 bg-[#f7f7f9] p-2 text-[#2a2a2a] transition hover:border-[#0d0d0d]/30 hover:bg-[#eff0f3] md:hidden"
               aria-label="ปิดคู่มือการใช้งาน"
             >
               <Icon name="x" className="size-5" />
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative mt-4">
-            <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#2a2a2a]/45" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาวิธีใช้งาน เช่น จองคิว, เลื่อนนัด, สถานะ, ความลับ..."
-              className="w-full rounded-xl border border-[#0d0d0d]/15 bg-[#f7f7f9] py-2.5 pr-9 pl-10 text-sm text-[#0d0d0d] placeholder:text-[#2a2a2a]/45 transition focus:border-[#0d0d0d] focus:bg-[#fffffe] focus:outline-none focus:ring-2 focus:ring-[#ff8e3c]/35"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[#2a2a2a]/55 hover:bg-[#0d0d0d]/10 hover:text-[#0d0d0d]"
-                aria-label="ล้างคำค้นหา"
-              >
-                <Icon name="x" className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <div className="flex items-center gap-2.5">
+            {/* Search Bar */}
+            <div className="relative flex-1 md:w-80 lg:w-96">
+              <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#2a2a2a]/45" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ค้นหาวิธีใช้งาน เช่น จองคิว, เลื่อนนัด, สถานะ..."
+                className="w-full rounded-xl border border-[#0d0d0d]/15 bg-[#f7f7f9] py-2 pr-9 pl-10 text-sm text-[#0d0d0d] placeholder:text-[#2a2a2a]/45 transition focus:border-[#0d0d0d] focus:bg-[#fffffe] focus:outline-none focus:ring-2 focus:ring-[#ff8e3c]/35"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[#2a2a2a]/55 hover:bg-[#0d0d0d]/10 hover:text-[#0d0d0d]"
+                  aria-label="ล้างคำค้นหา"
+                >
+                  <Icon name="x" className="size-3.5" />
+                </button>
+              )}
+            </div>
 
-          {/* Role Selector */}
-          <div className="mt-4 flex flex-wrap items-center gap-1.5" role="tablist" aria-label="เลือกบทบาทผู้ใช้งาน">
+            <button
+              type="button"
+              onClick={onClose}
+              className="hidden rounded-xl border border-[#0d0d0d]/10 bg-[#f7f7f9] p-2.5 text-[#2a2a2a] transition hover:border-[#0d0d0d]/30 hover:bg-[#eff0f3] md:inline-flex"
+              aria-label="ปิดคู่มือการใช้งาน"
+            >
+              <Icon name="x" className="size-5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Mobile/Tablet Navigation (Role Pills + Section Tabs) */}
+        <div className="border-b border-[#0d0d0d]/10 bg-[#fffffe] px-4 py-3 sm:px-6 lg:hidden">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="เลือกบทบาทผู้ใช้งาน">
             {ROLE_ORDER.map((r) => {
               const active = role === r
               const isMine = isLoggedIn && r === initialRole
@@ -343,7 +361,7 @@ export default function UserManualDrawer({
                     setRole(r)
                     setOpenFaq(0)
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'border border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]'
                       : 'border border-transparent bg-[#eff0f3] text-[#2a2a2a]/80 hover:bg-[#e4e6eb] hover:text-[#0d0d0d]'
@@ -364,9 +382,8 @@ export default function UserManualDrawer({
             })}
           </div>
 
-          {/* Section Sub-Navigation (Hidden during active search so all matches show cleanly) */}
           {!isSearching && (
-            <div className="mt-3.5 flex gap-1 rounded-xl bg-[#eff0f3] p-1">
+            <div className="mt-3 flex gap-1 rounded-xl bg-[#eff0f3] p-1">
               {(
                 [
                   { id: 'guide', label: 'ขั้นตอนการใช้งาน', icon: 'list' },
@@ -393,10 +410,111 @@ export default function UserManualDrawer({
               })}
             </div>
           )}
-        </header>
+        </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+        {/* Main 2-Column Body on Desktop */}
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          {/* Desktop Left Sidebar */}
+          <aside className="hidden lg:flex lg:w-76 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto lg:border-r lg:border-[#0d0d0d]/10 lg:bg-[#fffffe]/85 lg:p-5 xl:w-84">
+            <div className="space-y-6">
+              {/* Role Selector */}
+              <div>
+                <p className="mb-2.5 px-1 text-[11px] font-bold tracking-[0.12em] text-[#2a2a2a]/55 uppercase">
+                  เลือกบทบาทผู้ใช้งาน
+                </p>
+                <div className="space-y-2" role="tablist" aria-label="เลือกบทบาทผู้ใช้งาน">
+                  {ROLE_ORDER.map((r) => {
+                    const active = role === r
+                    const isMine = isLoggedIn && r === initialRole
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setRole(r)
+                          setOpenFaq(0)
+                        }}
+                        className={`w-full rounded-2xl border px-3.5 py-2.5 text-left transition ${
+                          active
+                            ? 'border-[#0d0d0d] bg-[#ff8e3c] text-[#0d0d0d] shadow-[2px_2px_0_#0d0d0d]'
+                            : 'border-[#0d0d0d]/10 bg-[#f7f7f9] text-[#2a2a2a] hover:border-[#0d0d0d]/25 hover:bg-[#eff0f3]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold">{ROLE_LABEL[r]}</span>
+                          {isMine && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${
+                                active ? 'bg-[#0d0d0d] text-[#fffffe]' : 'bg-[#d9376e]/15 text-[#d9376e]'
+                              }`}
+                            >
+                              ของคุณ
+                            </span>
+                          )}
+                        </div>
+                        <p className={`mt-0.5 text-[11px] leading-snug ${active ? 'text-[#0d0d0d]/80' : 'text-[#2a2a2a]/60'}`}>
+                          {ROLE_GUIDES[r].tagline}
+                        </p>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Section Navigation */}
+              {!isSearching ? (
+                <div>
+                  <p className="mb-2.5 px-1 text-[11px] font-bold tracking-[0.12em] text-[#2a2a2a]/55 uppercase">
+                    หมวดหมู่คู่มือ
+                  </p>
+                  <div className="space-y-1.5">
+                    {(
+                      [
+                        { id: 'guide', label: 'ขั้นตอนการใช้งาน', icon: 'list' },
+                        { id: 'legend', label: 'สถานะ & สัญลักษณ์', icon: 'info' },
+                        { id: 'faq', label: 'คำถามที่พบบ่อย', icon: 'help' },
+                      ] as const
+                    ).map((tab) => {
+                      const active = section === tab.id
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setSection(tab.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                            active
+                              ? 'bg-[#0d0d0d] text-[#fffffe] shadow-xs'
+                              : 'text-[#2a2a2a]/80 hover:bg-[#eff0f3] hover:text-[#0d0d0d]'
+                          }`}
+                        >
+                          <Icon name={tab.icon} className={`size-4 ${active ? 'text-[#ff8e3c]' : 'text-[#2a2a2a]/60'}`} />
+                          <span>{tab.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-[#ff8e3c]/40 bg-[#ff8e3c]/12 p-3.5 text-xs text-[#7a3706]">
+                  กำลังแสดงผลการค้นหาทุกหมวดสำหรับ <strong className="font-bold">"{query}"</strong>
+                </div>
+              )}
+            </div>
+
+            {/* Sidebar Tip */}
+            <div className="mt-6 rounded-2xl border border-[#0d0d0d]/10 bg-[#f7f7f9] p-3.5 text-[11px] leading-relaxed text-[#2a2a2a]/75">
+              <div className="flex items-center gap-1.5 font-bold text-[#0d0d0d]">
+                <Icon name="info" className="size-3.5 text-[#d9376e]" />
+                <span>เคล็ดลับ</span>
+              </div>
+              <p className="mt-1">กดปุ่ม Esc บนคีย์บอร์ดเพื่อปิดหน้าต่างคู่มือได้ทันที หรือสลับดูคู่มือของบทบาทอื่นได้ทางด้านบน</p>
+            </div>
+          </aside>
+
+          {/* Scrollable Content Pane */}
+          <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
           {/* TAB 1: GUIDE (or Search Results) */}
           {(section === 'guide' || isSearching) && (
             <>
@@ -501,7 +619,7 @@ export default function UserManualDrawer({
                     ไม่พบสถานะที่ตรงกับ "{query}"
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="grid gap-2.5 xl:grid-cols-2">
                     {filteredStatuses.map((item) => (
                       <div
                         key={item.status}
@@ -607,10 +725,11 @@ export default function UserManualDrawer({
               )}
             </section>
           )}
+          </div>
         </div>
 
         {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0d0d0d]/10 bg-[#fffffe] px-6 py-3.5">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0d0d0d]/10 bg-[#fffffe] px-4 py-3 sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-2 text-xs text-[#2a2a2a]/70">
             <Icon name="mail" className="size-4 text-[#d9376e]" />
             <span>
@@ -625,7 +744,7 @@ export default function UserManualDrawer({
             เข้าใจแล้ว ปิดคู่มือ
           </button>
         </footer>
-      </aside>
+      </section>
     </div>
   )
 }
