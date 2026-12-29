@@ -140,6 +140,25 @@ function useStoreValue() {
   const pushEmails = (newEmails: Email[]) => {
     if (!newEmails.length) return
     setEmailsState((prev) => [...newEmails, ...prev])
+
+    const messages = newEmails
+      .map((em) => {
+        const recipient = users.find((u) => u.id === em.to)
+        return recipient?.email
+          ? { to: recipient.email, subject: em.subject, body: em.body, recipientName: recipient.name }
+          : null
+      })
+      .filter((m): m is { to: string; subject: string; body: string; recipientName: string } => m !== null)
+
+    if (messages.length > 0) {
+      fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages }),
+      }).catch(() => {
+        // Ignore network errors (e.g., local Vite dev without Vercel serverless)
+      })
+    }
   }
 
   const log = (a: Appointment, action: string, note?: string): Appointment => ({
