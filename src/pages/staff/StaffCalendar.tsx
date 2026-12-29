@@ -23,23 +23,19 @@ export default function StaffCalendar() {
       <PageHeader
         eyebrow="พื้นที่ทำงานพนักงาน"
         title="ตารางเวลาว่างผู้บริหาร"
-        desc="เลือกผู้บริหารจากแถบด้านข้าง แล้วคลิกช่องเวลาว่างบนปฏิทินเพื่อส่งคำขอจองคิว"
+        desc="เลือกผู้บริหารด้านซ้าย แล้วคลิกช่องเวลาว่างบนปฏิทินเพื่อส่งคำขอจองคิว"
       />
 
-      {/* Split Workspace: Calendar + Right Quick Panel */}
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-        <div className="min-w-0">
-          <Calendar key={execId} execId={execId} viewer={me} onSlot={(date, start) => setSlot({ date, start })} onEvent={setOpenId} />
-        </div>
-
+      {/* 2-Column Workspace: Left Control Rail + Right Main Calendar */}
+      <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
         <aside className="space-y-4">
-          {/* Executive selector replaces the duplicate booking card */}
-          <section className="rounded-xl border border-[#0d0d0d]/15 bg-[#fffffe] p-4 shadow-sm">
+          {/* Executive Selector */}
+          <Card className="p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#0d0d0d]">เลือกผู้บริหาร</h3>
+              <h3 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">เลือกผู้บริหาร</h3>
               <Icon name="calendar" className="size-4 text-[#f97316]" />
             </div>
-            <div role="group" aria-label="Select executive" className="space-y-1.5">
+            <div role="group" aria-label="Select executive" className="space-y-2">
               {executives.map((ex) => {
                 const active = execId === ex.id
                 const todayCount = appointments.filter((a) => a.execId === ex.id && a.date === todayKey() && a.status === 'APPROVED').length
@@ -49,18 +45,22 @@ export default function StaffCalendar() {
                     type="button"
                     onClick={() => setExecId(ex.id)}
                     aria-pressed={active}
-                    className={`flex w-full min-w-0 items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition ${
+                    className={`flex w-full min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition ${
                       active
-                        ? 'border-[#f97316]/50 bg-[#fff2e8] shadow-sm'
-                        : 'border-transparent bg-[#eff0f3]/60 hover:border-[#0d0d0d]/10 hover:bg-[#eff0f3]'
+                        ? 'border-[#0d0d0d] bg-[#fff2e8] shadow-[2px_2px_0_#0d0d0d]'
+                        : 'border-[#0d0d0d]/20 bg-[#fffffe] hover:border-[#0d0d0d]'
                     }`}
                   >
-                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${active ? 'bg-[#ff8e3c] text-[#0d0d0d]' : 'bg-white text-[#0d0d0d]'}`}>
-                      {ex.name.charAt(ex.name.indexOf('.') + 1)}
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                        active ? 'bg-[#ff8e3c] text-[#0d0d0d] ring-1 ring-[#0d0d0d]' : 'bg-[#eff0f3] text-[#0d0d0d]'
+                      }`}
+                    >
+                      {ex.name.replace('ดร.', '').charAt(0)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-[#0d0d0d]">{ex.name}</span>
-                      <span className="block truncate text-[10px] text-[#2a2a2a]/70">{ex.title}</span>
+                      <span className="block truncate text-sm font-bold text-[#0d0d0d]">{ex.name}</span>
+                      <span className="block truncate text-[11px] text-[#2a2a2a]/70">{ex.title}</span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-xs font-bold tabular-nums text-[#0d0d0d]">{todayCount}</span>
@@ -70,7 +70,8 @@ export default function StaffCalendar() {
                 )
               })}
             </div>
-          </section>
+          </Card>
+
           {/* Upcoming My Appointments */}
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
@@ -116,10 +117,14 @@ export default function StaffCalendar() {
             </div>
             <ul className="mt-2 space-y-1.5 text-xs text-[#2a2a2a]/75">
               <li>• นัดหมายของฝ่ายอื่นจะแสดงเป็น “ไม่ว่าง” เพื่อรักษาความเป็นส่วนตัว</li>
-              
             </ul>
           </Card>
         </aside>
+
+        {/* Right Main Calendar */}
+        <div className="min-w-0">
+          <Calendar key={execId} execId={execId} viewer={me} onSlot={(date, start) => setSlot({ date, start })} onEvent={setOpenId} />
+        </div>
       </div>
 
       <Modal open={!!slot} onClose={() => setSlot(null)} title="ส่งคำขอจองคิว" wide>
