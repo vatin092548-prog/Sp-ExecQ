@@ -42,13 +42,27 @@ function renderHtml(subject: string, body: string, recipientName?: string) {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const user = process.env.SMTP_USER?.trim()
+  const pass = process.env.SMTP_PASS?.replace(/\s+/g, '')
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com'
+  const port = Number(process.env.SMTP_PORT || '465')
+
+  if (req.method === 'GET') {
+    const masked = user ? `${user.slice(0, 3)}***@${user.split('@')[1] || ''}` : null
+    return res.status(200).json({
+      configured: Boolean(user && pass),
+      host,
+      port,
+      user: masked,
+    })
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const user = process.env.SMTP_USER
-  const pass = process.env.SMTP_PASS
   if (!user || !pass) {
+    console.warn('[send-email] Skipped: SMTP_USER or SMTP_PASS is missing')
     return res.status(200).json({ ok: true, skipped: true, reason: 'SMTP_USER or SMTP_PASS is not configured' })
   }
 
@@ -58,8 +72,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, sent: 0, failed: 0 })
   }
 
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com'
-  const port = Number(process.env.SMTP_PORT || '465')
   const fromName = process.env.SMTP_FROM_NAME || 'SP-ExecQ ระบบนัดหมายผู้บริหาร'
 
   const transporter = nodemailer.createTransport({
@@ -81,8 +93,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ),
   )
 
-  const sent = results.filter((r) => r.status === 'fulfilled').length
-  const failed = results.length - sent
+  const errors = results
+    .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    .map((r) => (r.reason instanceof Error ? r.reason.message : String(r.reason)))
 
-  return res.status(200).json({ ok: true, sent, failed })
+  if (errors.length) {
+    console.error('[send-email] Failed:', errors)
+  }
+
+  const sent = results.length - errors.length
+  return res.status(200).json({ ok: errors.length === 0, sent, failed: errors.length, errors })
 }
