@@ -133,13 +133,13 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
   if (requesterName || departmentName) {
     const reqText = requesterName ? escapeHtml(requesterName) : ''
     const deptBadge = departmentName
-      ? `<span style="display:inline-block;background:#e0ecff;color:#0b3b82;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;vertical-align:middle;">${escapeHtml(departmentName)}</span>`
+      ? `<span style="display:inline-block;background:#e0ecff;color:#0b3b82;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;vertical-align:middle;${reqText ? 'margin-left:6px;' : ''}">${escapeHtml(departmentName)}</span>`
       : ''
     metaRows.push(`
       <tr>
-        <td style="padding:3px 0;font-size:13px;color:#475569;vertical-align:top;width:110px;font-weight:600;">ผู้ขอเข้าพบ:</td>
-        <td style="padding:3px 0;font-size:13px;color:#0f172a;font-weight:600;">
-          ${reqText}${reqText && deptBadge ? ' ' : ''}${deptBadge}
+        <td style="padding:4px 0;font-size:13px;color:#475569;vertical-align:middle;width:100px;font-weight:600;">ผู้ขอเข้าพบ:</td>
+        <td style="padding:4px 0;font-size:13px;color:#0f172a;font-weight:600;vertical-align:middle;">
+          ${reqText}${deptBadge}
         </td>
       </tr>
     `)
@@ -231,7 +231,6 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
                   <div style="border-left:3px solid ${badge.cardBorder};padding-left:12px;font-size:15px;line-height:1.65;color:#0f172a;font-weight:500;">
                     ${safeBody}
                   </div>
-                  ${metaBlock}
                 </td>
                 <td style="vertical-align:middle;text-align:right;padding-left:14px;width:54px;">
                   <div style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;border-radius:999px;background:${badge.circleBg};color:${badge.accent};font-size:20px;font-weight:700;">
@@ -240,6 +239,7 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
                 </td>
               </tr>
             </table>
+            ${metaBlock}
           </div>
 
           <!-- Pill CTA Button -->
