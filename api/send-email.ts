@@ -169,10 +169,20 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
     `)
   }
 
-  const metaBlock =
-    metaRows.length > 0
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:10px;padding-top:10px;border-top:1px dashed ${badge.cardBorder};">${metaRows.join('')}</table>`
-      : ''
+  const hasMeta = metaRows.length > 0
+  const isRedundantSummary =
+    hasMeta &&
+    (subject.startsWith('คำขอใหม่') ||
+      subject.startsWith('อนุมัติคำขอ') ||
+      subject.startsWith('ยืนยันวันเวลาและสถานที่ใหม่'))
+
+  const metaBlock = hasMeta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="${
+        isRedundantSummary
+          ? ''
+          : `margin-top:10px;padding-top:10px;border-top:1px dashed ${badge.cardBorder};`
+      }">${metaRows.join('')}</table>`
+    : ''
 
   return `
     <div style="background:#edf2f7;padding:32px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Thai',sans-serif;color:#0f172a;">
@@ -222,23 +232,14 @@ function renderHtml(payload: EmailPayload, appUrl = 'https://sp-execq.vercel.app
 
           <!-- Details Card -->
           <div style="background:${badge.cardBg};border:1px solid ${badge.cardBorder};border-top:3px solid ${badge.accent};border-radius:12px;padding:16px 18px;margin-bottom:24px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-              <tr>
-                <td style="vertical-align:top;">
-                  <div style="font-size:12px;font-weight:700;color:${badge.fg};letter-spacing:0.02em;margin-bottom:8px;">
-                    📅 รายละเอียดการแจ้งเตือน
-                  </div>
-                  <div style="border-left:3px solid ${badge.cardBorder};padding-left:12px;font-size:15px;line-height:1.65;color:#0f172a;font-weight:500;">
-                    ${safeBody}
-                  </div>
-                </td>
-                <td style="vertical-align:middle;text-align:right;padding-left:14px;width:54px;">
-                  <div style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;border-radius:999px;background:${badge.circleBg};color:${badge.accent};font-size:20px;font-weight:700;">
-                    ${badge.symbol}
-                  </div>
-                </td>
-              </tr>
-            </table>
+            <div style="font-size:12px;font-weight:700;color:${badge.fg};letter-spacing:0.02em;margin-bottom:10px;">
+              📅 รายละเอียดการแจ้งเตือน
+            </div>
+            ${
+              isRedundantSummary
+                ? ''
+                : `<div style="border-left:3px solid ${badge.cardBorder};padding-left:12px;font-size:15px;line-height:1.65;color:#0f172a;font-weight:500;">${safeBody}</div>`
+            }
             ${metaBlock}
           </div>
 
